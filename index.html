@@ -197,6 +197,8 @@ html.desk .scr{border-radius:0}
 html.web{--bs:clamp(52px,14.5vmin,84px);--strip:0px;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
 html.web.touch{--bs:clamp(52px,14.5vmin,84px)}
 html.web .wrap{bottom:0}
+html.web body,html.web .wrap,html.web #tc{touch-action:none}
+html.web #tc #bj>*{pointer-events:none}
 html.web .scr{position:fixed;inset:0;z-index:20;touch-action:pan-y;overscroll-behavior:contain}
 html.web #c{outline:0}
 .mcol{display:flex;flex-direction:column;align-items:center}
@@ -1293,7 +1295,7 @@ function pill(x,y,w,h){cx.beginPath();cx.roundRect(x,y,w,h,10);cx.fillStyle='rgb
 function starPath(x,y,r){cx.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,rr=j&1?r*.45:r;j?cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):cx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath()}
 function hud(){
   const d=T(),s=hs,vw=VW/s,t=DEAD_F-dead;
-  const rsv=WEB?Math.max(70,84/(U*s)):70,two=WEB&&vw-rsv<500,dy2=two?36:0; // web: deja sitio al botón MENÚ; en pantallas angostas las estrellas bajan a una segunda fila
+  const rsv=WEB?Math.max(78,84/(U*s)):70,two=WEB&&vw-rsv<500,dy2=two?36:0; // web: deja sitio al botón MENÚ; en pantallas angostas las estrellas bajan a una segunda fila
   cx.save();if(s!==1)cx.scale(s,s);cx.textBaseline='middle';
   pill(10,8,130,28);
   const shown=dead&&t<30?lives+1:lives; // el corazón de arriba se rompe cuando se rompe el del centro
@@ -1651,6 +1653,14 @@ function syncTouch(){
 if(WEB){
   addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchUI)setTouch(true)},{capture:true,passive:true});
   document.addEventListener('contextmenu',e=>{if(touchUI||e.target===cv)e.preventDefault()});
+  /* sin zoom del navegador: ni por doble toque rápido (por ejemplo al saltar) ni por pellizco. El juego usa dos dedos a la vez, así que solo se frena el zoom */
+  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+  let tl=-1e9,tx0=0,ty0=0;
+  document.addEventListener('touchend',e=>{const t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+    const n=performance.now();
+    if(e.cancelable&&n-tl<500&&Math.abs(t.clientX-tx0)<90&&Math.abs(t.clientY-ty0)<90)e.preventDefault(); // el segundo toque seguido en el mismo sitio no hace zoom
+    tl=n;tx0=t.clientX;ty0=t.clientY},{passive:false});
+  document.addEventListener('dblclick',e=>e.preventDefault());
 }
 cv.addEventListener('pointerdown',e=>{
   if(state==='intro'){skipIntro();return}
@@ -1681,6 +1691,11 @@ function calcPads(){ // lo que tapan los botones táctiles a cada lado cuando va
     if(R.width>0){if(a.width>0)l=Math.max(0,a.right-R.left+8)/U;if(b.width>0)r=Math.max(0,R.right-b.left+8)/U}}
   padL=l;padR=r;
 }
+function fitPz(u){ // el botón MENÚ crece con el juego, igual que el marcador de arriba (en pantallas chicas queda del tamaño de siempre)
+  const k=Math.max(1,hs*u),b=$('pz').style;
+  b.top=Math.round(22*hs*u-14*k)+'px';b.right=Math.round(10*k)+'px';b.height=Math.round(28*k)+'px';b.padding='0 '+Math.round(12*k)+'px';
+  b.fontSize=(10*k).toFixed(1)+'px';b.letterSpacing=(.6*k).toFixed(2)+'px';b.borderRadius=Math.round(10*k)+'px';b.borderWidth=Math.min(4,1.5*k).toFixed(1)+'px';
+}
 function fit(){
   if(DESK){
     const cw=Math.max(1,cv.clientWidth||innerWidth),ch=Math.max(1,cv.clientHeight||innerHeight),dp=WEB?Math.min(window.devicePixelRatio||1,COARSE?2:3):(window.devicePixelRatio||1),
@@ -1688,7 +1703,7 @@ function fit(){
     let bw=Math.max(1,Math.round(cw*dp)),bh=Math.max(1,Math.round(ch*dp));if(bw>3840){bh=Math.round(bh*3840/bw);bw=3840}
     if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
     U=u;sc=bw/(cw/u);VW=bw/sc;VH=bh/sc;botPad=sp/u;hs=WEB?Math.max(1,Math.min(1.1,.95/u)):1; // el juego se ve entero, y si sobra ventana se muestra más escenario (en pantallas chicas el marcador se agranda)
-    if(WEB){$('pz').style.top=Math.round(22*hs*u-14)+'px';$('menu').style.paddingBottom=Math.round(140*u+8)+'px';calcPads();fitUI()} // el menú deja libre el sitio de los personajes
+    if(WEB){fitPz(u);$('menu').style.paddingBottom=Math.round(140*u+8)+'px';calcPads();fitUI()} // el menú deja libre el sitio de los personajes
   }else{
     const r=Math.round(Math.max(1,Math.min(3,cv.clientWidth/VW*(window.devicePixelRatio||1)))*32)/32,w=Math.round(VW*r),h=Math.round(VH*r);
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
