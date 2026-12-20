@@ -241,6 +241,39 @@ html.touch #gk{display:none}
 @media (pointer:coarse),(hover:none){#gk{display:none}}
 @media (orientation:portrait){html.touch #gr{display:block}}
 @media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (hover:none){#gr{display:block}}
+/* multijugador */
+.mpin{display:flex;gap:7px;align-items:stretch;justify-content:center}
+.mpin input{width:118px;min-width:0;padding:6px 8px;border:2px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font:900 16px/1 var(--head);letter-spacing:.22em;text-align:center;text-transform:uppercase;outline:0}
+.mpin input::placeholder{letter-spacing:.1em;color:var(--mut);font-weight:700}
+.mpin input:focus{border-color:var(--lime);box-shadow:0 0 0 2px rgba(var(--lr),.3)}
+.mpin .mb{min-width:0;width:auto;padding:7px 16px}
+.mpin input:disabled,.mb:disabled{opacity:.5;cursor:progress}
+.mperr{color:#fff;font-weight:700;padding:5px 10px;border-radius:8px;background:rgba(var(--lr),.14);border:1px solid var(--line)}
+.mperr.bad{background:rgba(255,64,82,.16);border-color:rgba(255,90,100,.7)}
+.mpnote{color:var(--mut);font-size:10px}
+.mpcw{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mpcode{font:900 34px/1 var(--head);letter-spacing:.2em;padding:8px 6px 8px calc(6px + .2em);border:2px dashed var(--lime);border-radius:12px;color:var(--lime);background:rgba(var(--lr),.08);user-select:all;-webkit-user-select:all}
+.mps{display:grid;gap:6px;width:min(330px,86vw)}
+.mpp{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 6px;border:2px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);text-align:left;min-height:48px}
+.mpp canvas{flex:none;width:40px;height:40px;display:block}
+.mpp .tg{flex:none;min-width:30px;text-align:center;font:900 12px/1 var(--head);padding:4px 6px;border-radius:7px;background:var(--c,#fff);color:#000}
+.mpp .nm{flex:1;min-width:0;font:800 12px/1.15 var(--head);text-transform:uppercase;letter-spacing:.4px;color:#fff}
+.mpp .nm small{display:block;font:500 9px/1.2 var(--body);text-transform:none;letter-spacing:0;color:var(--mut)}
+.mpp .rt{flex:none;font:900 12px/1 var(--head);color:var(--lime);text-align:right}
+.mpp .rt.dim{color:var(--mut);font-weight:700;font-size:10px}
+.mpp .pos{flex:none;width:18px;text-align:center;font:900 15px/1 var(--head);color:var(--lime)}
+.mpp.empty{border-style:dashed;opacity:.55;justify-content:center;color:var(--mut);font-size:11px}
+.mpp.me{border-color:var(--lime)}
+.mpt{display:flex;gap:7px;justify-content:center}
+.mpt .lb{min-width:104px}
+.mpmd{max-width:330px;color:var(--mut);font-size:10px}
+.lvpick{display:flex;align-items:center;gap:8px}
+.lvpick .lb{min-width:40px;padding:5px 10px;font-size:16px;line-height:1}
+.mplv{min-width:150px;font:800 12px/1.1 var(--head);text-transform:uppercase;letter-spacing:.4px;color:#fff}
+.mplv small{display:block;font:600 10px/1.2 var(--body);text-transform:none;letter-spacing:0;color:var(--lime)}
+.lb:disabled{opacity:.55;cursor:default}.lb:disabled:hover{transform:none;background:rgba(255,255,255,.05)}
+.lb[aria-pressed="true"]:disabled:hover{background:var(--lime)}
+.mprs{font-weight:700;color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -254,10 +287,11 @@ html.touch #gk{display:none}
     <p class="sub" data-i="sub"></p>
     <div class="mbs">
       <button class="mb pri" data-go="levels" data-i="play" style="--i:0"></button>
-      <button class="mb" data-go="how" data-i="how" style="--i:1"></button>
-      <button class="mb" data-go="skin" data-i="look" style="--i:2"></button>
-      <button class="mb" data-go="set" data-i="settings" style="--i:3"></button>
-      <button class="mb" data-go="bye" data-i="quit" style="--i:4"></button>
+      <button class="mb" data-go="mp" data-i="multi" style="--i:1"></button>
+      <button class="mb" data-go="how" data-i="how" style="--i:2"></button>
+      <button class="mb" data-go="skin" data-i="look" style="--i:3"></button>
+      <button class="mb" data-go="set" data-i="settings" style="--i:4"></button>
+      <button class="mb" data-go="bye" data-i="quit" style="--i:5"></button>
     </div>
   </div></section>
 
@@ -286,10 +320,38 @@ html.touch #gk{display:none}
   <section id="pause" class="scr hide"><div class="card"><h2 data-i="paused"></h2>
     <div class="pgrid">
       <button class="mb pri wide" id="pcont" data-i="cont"></button>
-      <button class="mb" id="prst" data-i="restart"></button><button class="mb" data-go="levels" data-i="levels"></button>
+      <button class="mb" id="prst" data-i="restart"></button><button class="mb" id="plv" data-go="levels" data-i="levels"></button>
       <button class="mb" data-go="how" data-i="how"></button><button class="mb" data-go="skin" data-i="look"></button>
       <button class="mb" data-go="set" data-i="settings"></button><button class="mb" id="pmenu" data-i="mainMenu"></button>
       <button class="mb wide hide" id="pfs" data-i="fs"></button></div></div></section>
+
+  <section id="mp" class="scr hide"><div class="card"><h2 data-i="multi"></h2>
+    <p data-i="mpSub"></p>
+    <button class="mb pri" id="mpcreate" data-i="mpCreate"></button>
+    <p class="lbl" data-i="mpHave"></p>
+    <div class="mpin"><input id="mpcode" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="mb" id="mpjoin" data-i="mpJoin"></button></div>
+    <p id="mperr" class="mperr hide" role="alert"></p>
+    <p class="mpnote" data-i="mpNoSave"></p>
+    <button class="mb" id="mpback" data-i="back"></button></div></section>
+
+  <section id="mpl" class="scr hide"><div class="card"><h2 data-i="mpRoom"></h2>
+    <div class="mpcw"><span class="lbl" data-i="mpCodeL"></span><div id="mpcv" class="mpcode"></div></div>
+    <button class="mb" id="mpcopy" data-i="mpCopy"></button>
+    <div id="mps" class="mps"></div>
+    <div class="mpt" id="mpmode" role="group"><button class="lb" data-m="race"></button><button class="lb" data-m="coop"></button></div>
+    <p id="mpmd" class="mpmd"></p>
+    <div class="lvpick"><button class="lb" id="mplp" aria-label="-">&#8249;</button><div id="mplv" class="mplv"></div><button class="lb" id="mpln" aria-label="+">&#8250;</button></div>
+    <p id="mpwait" class="lbl"></p>
+    <button class="mb pri" id="mpgo" data-i="mpStart"></button>
+    <button class="mb" id="mpexit" data-i="mpLeave"></button></div></section>
+
+  <section id="mpr" class="scr hide"><div class="card"><h2 id="mprt"></h2>
+    <p id="mprs" class="mprs"></p>
+    <div id="mprl" class="mps"></div>
+    <p id="mprw" class="lbl"></p>
+    <button class="mb pri" id="mpagain" data-i="mpAgain"></button>
+    <button class="mb" id="mptoroom" data-i="mpToRoom"></button>
+    <button class="mb" id="mpexit2" data-i="mpLeave"></button></div></section>
 
   <section id="bye" class="scr hide"><div class="card"><h2 data-i="byeT"></h2><p data-i="byeP"></p>
     <button class="mb pri" data-go="menu" data-i="toMenu"></button></div></section>
@@ -401,7 +463,21 @@ es:{title:'Near Miss',sub:'¡Juega ya y diviértete!',play:'Jugar',how:'Cómo ju
  full:'¡Nivel al 100%! Tienes las 3 estrellas.',miss:k=>k===1?'Te faltó 1 estrella para el 100%.':'Te faltaron '+k+' estrellas para el 100%.',
  names:['Fácil','Fácil','Normal','Normal','Difícil','Difícil','Muy difícil','Muy difícil','Infernal','Imposible'],
  canvas:'Juego de plataformas',left:'Izquierda',right:'Derecha',jump:'Saltar',
- gk:'Flechas o A / D para caminar · Espacio para saltar',gr:'Gira el celular para ver más escenario',fs:'Pantalla completa',fsx:'Salir de pantalla completa',press:'Toca para jugar',gi:'Para verlo a pantalla completa en iPhone: toca Compartir y luego «Añadir a pantalla de inicio».'},
+ gk:'Flechas o A / D para caminar · Espacio para saltar',gr:'Gira el celular para ver más escenario',fs:'Pantalla completa',fsx:'Salir de pantalla completa',press:'Toca para jugar',gi:'Para verlo a pantalla completa en iPhone: toca Compartir y luego «Añadir a pantalla de inicio».',
+ multi:'Multijugador',mpSub:'Juega con tus amigos, cada uno en su celular o PC. Hasta 3 jugadores.',mpCreate:'Crear sala',mpHave:'¿Tienes un código?',mpCodePh:'CÓDIGO',mpJoin:'Entrar',
+ mpNoSave:'En multijugador no se guardan estrellas, récords ni personajes nuevos.',
+ mpRoom:'Sala',mpCodeL:'Código de la sala',mpCopy:'Copiar link',mpCopied:'¡Link copiado!',
+ mpHost:'Anfitrión',mpYou:'Tú',mpEmpty:'Esperando jugador…',mpRace:'Carrera',mpCoop:'Cooperativo',
+ mpRaceD:'Todos juegan el mismo nivel. Gana el primero que llegue a la puerta.',
+ mpCoopD:'Todos juntos: se gana cuando todos llegan a la puerta. Si uno muere, mueren todos. Si se acaban las vidas, pierden.',
+ mpStart:'Empezar',mpNeed:'Faltan jugadores: mínimo 2.',mpWaitHost:'Esperando que el anfitrión empiece…',mpLeave:'Salir de la sala',
+ mpConn:'Creando la sala…',mpJoining:'Entrando a la sala…',mpJoinWait:'Esperando al anfitrión… Tiene que tener el juego abierto.',
+ mpErrCode:'Escribe el código de 5 letras.',mpErrNone:'No encontré esa sala. Revisa el código y que el anfitrión tenga el juego abierto.',
+ mpErrFull:'La sala está llena (máximo 3 jugadores).',mpErrBusy:'Ya están jugando. Espera a que terminen.',mpErrVer:'Esa sala usa otra versión del juego. Recarga la página.',
+ mpErrNet:'No hay conexión con los servidores. Revisa tu internet.',mpClosed:'El anfitrión cerró la sala.',mpLost:'Se perdió la conexión con la sala.',mpKick:'Saliste de la sala por inactividad.',
+ mpReady:'Prepárense',mpGo:'¡YA!',mpArrived:'¡Llegaste!',mpWaitOthers:'Esperando a los demás…',mpSPlay:'Jugando',mpSDone:'Llegó',mpSOut:'Sin vidas',mpSNo:'No llegó',
+ mpWinner:n=>'¡Ganó '+n+'!',mpTeamWin:'¡Lo lograron juntos!',mpTeamLose:'El equipo se quedó sin vidas.',mpTeamTime:'Tiempo del equipo',mpNoWin:'Nadie llegó a la puerta.',
+ mpAgain:'Jugar otra vez',mpToRoom:'Cambiar nivel o tipo',mpWaitRes:'Esperando al anfitrión…'},
 en:{title:'Near Miss',sub:'Play now and have fun!',play:'Play',how:'How to play',look:'Appearance',settings:'Settings',quit:'Quit',
  pick:'Choose a level',back:'Back',locked:'Locked',level:'Level',menu:'Menu',loading:'Loading',
  char1:'Yuki',char2:'Boo',char3:'Bones',char4:'Bolt',char5:'Lana',char6:'Jack',
@@ -428,7 +504,21 @@ en:{title:'Near Miss',sub:'Play now and have fun!',play:'Play',how:'How to play'
  full:'Level 100% complete! You got all 3 stars.',miss:k=>k===1?'You missed 1 star for 100%.':'You missed '+k+' stars for 100%.',
  names:['Easy','Easy','Normal','Normal','Hard','Hard','Very hard','Very hard','Infernal','Impossible'],
  canvas:'Platform game',left:'Left',right:'Right',jump:'Jump',
- gk:'Arrows or A / D to walk · Space to jump',gr:'Rotate your phone to see more of the level',fs:'Full screen',fsx:'Exit full screen',press:'Tap to play',gi:'For full screen on iPhone: tap Share, then “Add to Home Screen”.'},
+ gk:'Arrows or A / D to walk · Space to jump',gr:'Rotate your phone to see more of the level',fs:'Full screen',fsx:'Exit full screen',press:'Tap to play',gi:'For full screen on iPhone: tap Share, then “Add to Home Screen”.',
+ multi:'Multiplayer',mpSub:'Play with your friends, each on their own phone or PC. Up to 3 players.',mpCreate:'Create room',mpHave:'Got a code?',mpCodePh:'CODE',mpJoin:'Join',
+ mpNoSave:'In multiplayer, stars, records and new characters are not saved.',
+ mpRoom:'Room',mpCodeL:'Room code',mpCopy:'Copy link',mpCopied:'Link copied!',
+ mpHost:'Host',mpYou:'You',mpEmpty:'Waiting for a player…',mpRace:'Race',mpCoop:'Co-op',
+ mpRaceD:'Everyone plays the same level. The first to reach the door wins.',
+ mpCoopD:'All together: you win when everyone reaches the door. If one dies, everyone dies. If you run out of lives, you lose.',
+ mpStart:'Start',mpNeed:'Need at least 2 players.',mpWaitHost:'Waiting for the host to start…',mpLeave:'Leave room',
+ mpConn:'Creating the room…',mpJoining:'Joining the room…',mpJoinWait:'Waiting for the host… They need to have the game open.',
+ mpErrCode:'Type the 5-letter code.',mpErrNone:'Room not found. Check the code and that the host has the game open.',
+ mpErrFull:'The room is full (3 players max).',mpErrBusy:'They are already playing. Wait until they finish.',mpErrVer:'That room uses another version of the game. Reload the page.',
+ mpErrNet:'Cannot reach the servers. Check your internet.',mpClosed:'The host closed the room.',mpLost:'Lost the connection to the room.',mpKick:'You were removed from the room for inactivity.',
+ mpReady:'Get ready',mpGo:'GO!',mpArrived:'You made it!',mpWaitOthers:'Waiting for the others…',mpSPlay:'Playing',mpSDone:'Arrived',mpSOut:'Out of lives',mpSNo:'Did not arrive',
+ mpWinner:n=>n+' wins!',mpTeamWin:'You did it together!',mpTeamLose:'Your team ran out of lives.',mpTeamTime:'Team time',mpNoWin:'Nobody reached the door.',
+ mpAgain:'Play again',mpToRoom:'Change level or type',mpWaitRes:'Waiting for the host…'},
 fr:{title:'Near Miss',sub:'Joue maintenant et amuse-toi !',play:'Jouer',how:'Comment jouer',look:'Apparence',settings:'Paramètres',quit:'Quitter',
  pick:'Choisis un niveau',back:'Retour',locked:'Verrouillé',level:'Niveau',menu:'Menu',loading:'Chargement',
  char1:'Yuki',char2:'Boo',char3:'Bones',char4:'Bolt',char5:'Lana',char6:'Jack',
@@ -455,7 +545,21 @@ fr:{title:'Near Miss',sub:'Joue maintenant et amuse-toi !',play:'Jouer',how:'Com
  full:'Niveau à 100 % ! Tu as les 3 étoiles.',miss:k=>k===1?'Il t\'a manqué 1 étoile pour le 100 %.':'Il t\'a manqué '+k+' étoiles pour le 100 %.',
  names:['Facile','Facile','Normal','Normal','Difficile','Difficile','Très difficile','Très difficile','Infernal','Impossible'],
  canvas:'Jeu de plateforme',left:'Gauche',right:'Droite',jump:'Sauter',
- gk:'Flèches ou A / D pour marcher · Espace pour sauter',gr:'Tourne ton téléphone pour voir plus du niveau',fs:'Plein écran',fsx:'Quitter le plein écran',press:'Touche pour jouer',gi:'Plein écran sur iPhone : touche Partager puis « Sur l’écran d’accueil ».'}
+ gk:'Flèches ou A / D pour marcher · Espace pour sauter',gr:'Tourne ton téléphone pour voir plus du niveau',fs:'Plein écran',fsx:'Quitter le plein écran',press:'Touche pour jouer',gi:'Plein écran sur iPhone : touche Partager puis « Sur l’écran d’accueil ».',
+ multi:'Multijoueur',mpSub:'Joue avec tes amis, chacun sur son téléphone ou son PC. Jusqu’à 3 joueurs.',mpCreate:'Créer une salle',mpHave:'Tu as un code ?',mpCodePh:'CODE',mpJoin:'Entrer',
+ mpNoSave:'En multijoueur, les étoiles, records et nouveaux personnages ne sont pas sauvegardés.',
+ mpRoom:'Salle',mpCodeL:'Code de la salle',mpCopy:'Copier le lien',mpCopied:'Lien copié !',
+ mpHost:'Hôte',mpYou:'Toi',mpEmpty:'En attente d’un joueur…',mpRace:'Course',mpCoop:'Coopératif',
+ mpRaceD:'Tout le monde joue le même niveau. Le premier à la porte gagne.',
+ mpCoopD:'Tous ensemble : on gagne quand tout le monde atteint la porte. Si l’un meurt, tout le monde meurt. Si les vies sont épuisées, c’est perdu.',
+ mpStart:'Commencer',mpNeed:'Il faut au moins 2 joueurs.',mpWaitHost:'En attente de l’hôte…',mpLeave:'Quitter la salle',
+ mpConn:'Création de la salle…',mpJoining:'Connexion à la salle…',mpJoinWait:'En attente de l’hôte… Il doit avoir le jeu ouvert.',
+ mpErrCode:'Écris le code de 5 caractères.',mpErrNone:'Salle introuvable. Vérifie le code et que l’hôte a le jeu ouvert.',
+ mpErrFull:'La salle est pleine (3 joueurs max).',mpErrBusy:'Ils jouent déjà. Attends la fin.',mpErrVer:'Cette salle utilise une autre version du jeu. Recharge la page.',
+ mpErrNet:'Impossible de joindre les serveurs. Vérifie ton internet.',mpClosed:'L’hôte a fermé la salle.',mpLost:'Connexion à la salle perdue.',mpKick:'Tu as été retiré de la salle pour inactivité.',
+ mpReady:'Préparez-vous',mpGo:'GO !',mpArrived:'Tu y es arrivé !',mpWaitOthers:'En attente des autres…',mpSPlay:'En jeu',mpSDone:'Arrivé',mpSOut:'Plus de vies',mpSNo:'Pas arrivé',
+ mpWinner:n=>n+' gagne !',mpTeamWin:'Vous l’avez fait ensemble !',mpTeamLose:'L’équipe n’a plus de vies.',mpTeamTime:'Temps d’équipe',mpNoWin:'Personne n’a atteint la porte.',
+ mpAgain:'Rejouer',mpToRoom:'Changer niveau ou type',mpWaitRes:'En attente de l’hôte…'}
 };
 let lang='es',unlocked=0,sndOn=true,musicOn=true,hero=1,best=Array(NL).fill(0),bestT=Array(NL).fill(0),won=Array(NL).fill(false); // best = estrellas guardadas por nivel; bestT = mejor tiempo (en cuadros); won = niveles ganados
 try{unlocked=+localStorage.getItem('si-un')||0;sndOn=localStorage.getItem('si-snd')!=='0';musicOn=localStorage.getItem('si-mus')!=='0';
@@ -905,7 +1009,7 @@ function spark(x,y){for(let i=0;i<12;i++){const a=i/12*6.283;parts.push({x,y,vx:
 function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*8,y:y-1,vx:(Math.random()-.5)*1.7,vy:-Math.random()*.6,l:16+(Math.random()*8|0),g:-.012,k:'du',r:2+Math.random()*2})}
 function burst(x,y,n){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.3,v=1.6+Math.random()*3.2;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.8,l:26+(Math.random()*14|0),g:.09,k:'bu'})}}
 function die(){
-  if(dead||P.ex||state!=='play')return;lives--;dead=DEAD_F;sfx('lose');duck(.9);shakeT=10;
+  if(dead||P.ex||state!=='play')return;if(MP.on)mpDied();lives--;dead=DEAD_F;sfx('lose');duck(.9);shakeT=10;
   ko={x:P.x+11,y:P.y+28,vx:-P.face*1.1+P.vx*.3,vy:-7.5,r:0,vr:.17*(P.face||1)};AN.ko=1;
   for(let i=0;i<16;i++)parts.push({x:P.x+11,y:P.y+14,vx:(Math.random()-.5)*7,vy:-Math.random()*7,l:40,g:.4,k:'px',c:i%3});
 }
@@ -919,7 +1023,7 @@ function paintBar(n){segs.forEach((e,i)=>e.classList.toggle('on',i<n));bar.setAt
 let rotN=0; // cuántas veces se mostró el aviso de girar el celular
 function startLevel(i){rotN++;paused=false;UNL=0;lvl=i;lives=5;tm=0;cheat=false;load();state='loading';loadF=0;lseg=-1;LA=newAnim(7);paintBar(0);
   const d=T();$('ldn').textContent=d.level+' '+(i+1)+' · '+d.names[i];show('loading')}
-function beginLevel(){state='play';t0=frame;show(null)}
+function beginLevel(){state='play';t0=frame;show(null);if(MP.on)mpLevelBegin()}
 
 /* ---------- Intro y menú: los 6 personajes ---------- */
 const GROUND_H=58,HOVER=[-198,104];
@@ -984,7 +1088,7 @@ function menuStep(){const I=IN;if(!I)return;I.flash=Math.max(0,I.flash-.04);I.vi
 function finishIntro(skipped){
   const I=IN;I.done=true;I.fb=null;I.rate=1;I.flash=skipped?.3:1;
   for(const a of I.cast)if(skipped||a.mode!=='idle'||a.k===2)settle(a);
-  slamNext=true;state='menu';show('menu');sfx('slam');shakeT=skipped?0:14;
+  slamNext=true;state='menu';show('menu');sfx('slam');shakeT=skipped?0:14;mpIntroDone();
 }
 function startIntro(){introInit();state='intro';show('intro');setSong('menu')}
 function skipIntro(){if(state==='intro')finishIntro(true)}
@@ -1004,10 +1108,11 @@ function deadStep(){
   if(ko){ko.vy+=.5;ko.x+=ko.vx;ko.y+=ko.vy;ko.r+=ko.vr;ko.vx*=.985;animStep(AN,ko.vx,ko.vy,false,P.face)}
   if(t===22)sfx('crack');
   if(t===30){sfx('shatter');shakeT=Math.max(shakeT,6)}
-  if(--dead===0){if(lives<=0){state='over';show('over');sfx('over');duck(2)}else load()}
+  if(--dead===0){if(lives<=0){if(MP.on)mpOut();else{state='over';show('over');sfx('over');duck(2)}}else load()}
 }
 function unlStep(){ut++;if(uy<0||uvy){uvy+=.5;uy+=uvy;if(uy>=0){uy=0;uvy=0}}else if(ut%80===30){uvy=-4.2;uy=-.01}animStep(UA,0,uvy,uy>=0,1)}
 function update(){
+  if(MP.on)mpTick(); // multijugador: la red y los fantasmas siguen aunque estés en pausa o en un menú
   if(paused){if(scr==='skin')skinStep();return} // en pausa todo queda quieto (menos los personajes de la pantalla de apariencia)
   frame++;
   parts.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=q.g;q.l--});parts=parts.filter(q=>q.l>0);
@@ -1019,7 +1124,8 @@ function update(){
     if(n!==lseg){lseg=n;paintBar(n)}animStep(LA,3.2,0,true,1);if(loadF>=LOADF)beginLevel();return}
   if(state==='done'&&UNL)unlStep();
   if(state!=='play')return;
-  if(P.ex){P.ex++;exStep();if(P.ex>=EXF)next();return} // el personaje entra por la puerta
+  if(MP.on&&mpHold())return; // multijugador: todos esperan la cuenta atrás y salen a la vez
+  if(P.ex){P.ex++;exStep();if(P.ex>=EXF){if(MP.on)mpArrived();else next()}return} // el personaje entra por la puerta
   if(dead){deadStep();return}
   tm++;if(spawnT>0)spawnT--;
   const L=keys.ArrowLeft||keys.KeyA||keys.t_l,R=keys.ArrowRight||keys.KeyD||keys.t_r,dir=(R?1:0)-(L?1:0);
@@ -1086,7 +1192,7 @@ function update(){
   // Para el dibujo eso cuenta como "en el suelo": si estuvo apoyado hace un cuadro, sigue parado (coy>=5).
   const gOn=P.on||P.coy>=5||spawnT>15;
   animStep(AN,P.vx,gOn?0:P.vy,gOn,P.face);
-  if(hit(P,{x:door.x+8,y:door.y,w:door.w-16,h:door.h})){P.ex=1;P.vx=0;P.vy=0;sfx('door')}
+  if(hit(P,{x:door.x+8,y:door.y,w:door.w-16,h:door.h})){P.ex=1;P.vx=0;P.vy=0;sfx('door');if(MP.on)mpDoor()}
   camLead+=((VW<640?P.face*VW*.1:0)-camLead)*.05;
   cam=Math.max(-padL,Math.min(W*TS-VW+padR,P.x+P.w/2-VW/2+camLead)); // los botones tapan los bordes: la cámara deja ese margen para que el personaje y la puerta nunca queden debajo
 }
@@ -1110,6 +1216,296 @@ function next(){
   if(UNL){$('dunn').textContent=d.unlockT(d['char'+UNL]);$('dunr').textContent=d.unlockP;setTimeout(()=>sfx('star'),520)}
   $('nx').classList.toggle('hide',last);show('done');
 }
+
+/* ---------- Multijugador, parte 1: conexión por servidores MQTT públicos y gratuitos (WebSocket) ----------
+   No hay servidor propio. Todos los jugadores de una sala hablan por el mismo "tema" de varios servidores públicos a la vez
+   (si uno falla, los otros siguen) y los mensajes repetidos se descartan. Solo viajan datos del juego: personaje, posición y estado. */
+const MQ_URLS=(Array.isArray(window.__NM_BROKERS)&&window.__NM_BROKERS.length)?window.__NM_BROKERS:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const mqEnc=new TextEncoder(),mqDec=new TextDecoder();
+const mqStr=s=>{const b=mqEnc.encode(s);return[b.length>>8,b.length&255,...b]};
+const mqLen=n=>{const a=[];do{const d=n%128;n=Math.floor(n/128);a.push(n>0?d|128:d)}while(n>0);return a};
+const mqPkt=(first,body)=>new Uint8Array([first,...mqLen(body.length),...body]);
+function mqParse(buf,onPkt){ // cada paquete empieza con un byte de tipo y su largo; si llegó incompleto, espera al resto
+  let o=0;
+  while(buf.length-o>=2){
+    let mul=1,len=0,i=o+1,b;
+    do{if(i>=buf.length)return buf.slice(o);b=buf[i++];len+=(b&127)*mul;mul*=128}while((b&128)&&mul<=2097152);
+    if(i+len>buf.length)return buf.slice(o);
+    onPkt(buf[o]>>4,buf[o]&15,buf.subarray(i,i+len));o=i+len}
+  return buf.slice(o)}
+function mqOpen(url,H){ // una conexión a un servidor; se reconecta sola. H.up(b) al conectar, H.down(b) al caerse, H.msg(tema,texto)
+  const B={url,ws:null,ok:false,tp:new Set(),n:0,t:null,k:null,buf:new Uint8Array(0),dead:false,rx:0,pid:0,cid:'nm'+Math.random().toString(36).slice(2,10)};
+  const nid=()=>(B.pid=B.pid%65535+1);
+  const out=u=>{try{if(B.ws&&B.ws.readyState===1)B.ws.send(u)}catch(e){}};
+  function retry(){if(B.dead)return;clearTimeout(B.t);B.t=setTimeout(go,Math.min(12000,700*Math.pow(1.7,B.n++))+Math.random()*400)}
+  function go(){
+    if(B.dead)return;clearTimeout(B.t);
+    let ws;try{ws=new WebSocket(url,'mqtt')}catch(e){retry();return}
+    B.ws=ws;ws.binaryType='arraybuffer';B.buf=new Uint8Array(0);B.rx=performance.now();
+    const conT=setTimeout(()=>{try{ws.close()}catch(e){}},9000); // si no contesta en 9 segundos, se cierra y se reintenta
+    ws.onopen=()=>out(mqPkt(0x10,[...mqStr('MQTT'),4,2,0,30,...mqStr(B.cid)]));
+    ws.onmessage=ev=>{
+      if(B.ws!==ws)return;B.rx=performance.now();
+      const add=new Uint8Array(ev.data),nb=new Uint8Array(B.buf.length+add.length);nb.set(B.buf);nb.set(add,B.buf.length);
+      B.buf=mqParse(nb,(ty,fl,d)=>{
+        if(ty===2){ // CONNACK
+          if(d[1]===0){clearTimeout(conT);B.ok=true;B.n=0;B.tp.forEach(t=>{const p=nid();out(mqPkt(0x82,[p>>8,p&255,...mqStr(t),0]))});
+            clearInterval(B.k);B.k=setInterval(()=>{if(performance.now()-B.rx>50000){try{ws.close()}catch(e){}}else out(new Uint8Array([0xC0,0]))},15000);
+            H.up(B)}
+          else{try{ws.close()}catch(e){}}
+        }else if(ty===3&&d.length>=2){ // PUBLISH
+          const tl=(d[0]<<8)|d[1],o=2+tl+(((fl>>1)&3)?2:0);
+          if(o<=d.length)H.msg(mqDec.decode(d.subarray(2,2+tl)),mqDec.decode(d.subarray(o)))}
+      })};
+    ws.onclose=()=>{clearTimeout(conT);clearInterval(B.k);const was=B.ok;B.ok=false;if(B.ws===ws)B.ws=null;if(was)H.down(B);retry()};
+    ws.onerror=()=>{try{ws.close()}catch(e){}};
+  }
+  B.sub=t=>{B.tp.add(t);if(B.ok){const p=nid();out(mqPkt(0x82,[p>>8,p&255,...mqStr(t),0]))}};
+  B.unsub=t=>{B.tp.delete(t);if(B.ok){const p=nid();out(mqPkt(0xA2,[p>>8,p&255,...mqStr(t)]))}};
+  B.pub=(t,s)=>{if(B.ok&&B.ws&&B.ws.bufferedAmount<200000)out(mqPkt(0x30,[...mqStr(t),...mqEnc.encode(s)]))};
+  B.wake=()=>{if(B.ok&&performance.now()-B.rx>25000){try{B.ws.close()}catch(e){}}}; // al volver a la página: si la conexión quedó dormida, se rehace
+  B.close=()=>{B.dead=true;clearTimeout(B.t);clearInterval(B.k);try{if(B.ws){if(B.ok)out(new Uint8Array([0xE0,0]));B.ws.close()}}catch(e){}B.ok=false};
+  go();return B}
+
+/* La red del juego: mensajes JSON cortos {s: quién, q: número, t: tipo, ...}. Cada mensaje se manda a todos los servidores conectados y se recibe una sola vez. */
+const NET={bks:[],topic:'',seen:new Set(),ring:[],seq:0,id:Array.from((window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(6)):Array.from({length:6},()=>Math.random()*256|0),b=>(b%36).toString(36)).join(''),onm:null,onup:null};
+const netUp=()=>NET.bks.filter(b=>b.ok).length;
+function netStart(topic,onm,onup){
+  netStop();NET.topic=topic;NET.onm=onm;NET.onup=onup||null;NET.seen=new Set();NET.ring=[];
+  const H={up:()=>{if(NET.onup)NET.onup()},down:()=>{},msg:netRecv};
+  NET.bks=MQ_URLS.map(u=>{const b=mqOpen(u,H);b.sub(topic);return b})}
+function netSwitch(topic){NET.bks.forEach(b=>{b.unsub(NET.topic);b.sub(topic)});NET.topic=topic;NET.seen=new Set();NET.ring=[]}
+function netStop(){NET.bks.forEach(b=>b.close());NET.bks=[];NET.onm=null;NET.onup=null}
+function netRecv(tp,txt){
+  if(tp!==NET.topic||!NET.onm||txt.length>2500)return;
+  let m;try{m=JSON.parse(txt)}catch(e){return}
+  if(!m||typeof m!=='object'||typeof m.s!=='string'||typeof m.q!=='number'||typeof m.t!=='string'||m.s===NET.id)return;
+  const k=m.s+'.'+m.q;if(NET.seen.has(k))return;
+  NET.seen.add(k);NET.ring.push(k);if(NET.ring.length>900)NET.seen.delete(NET.ring.shift());
+  NET.onm(m)}
+function netSend(o){o.s=NET.id;o.q=++NET.seq;const s=JSON.stringify(o);NET.bks.forEach(b=>b.pub(NET.topic,s))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)NET.bks.forEach(b=>b.wake())});
+
+/* ---------- Multijugador, parte 2: salas, jugadores y reglas de la partida ----------
+   Cada jugador juega su propio nivel en su pantalla (sin retraso) y los demás se ven como fantasmas. El anfitrión lleva la cuenta de quién llegó y decide cuándo termina la partida. */
+const MPOK=!/claude/i.test(location.hostname)&&typeof WebSocket!=='undefined'&&typeof TextEncoder!=='undefined'; // dentro de la vista previa de Claude no hay conexiones: el botón se esconde
+const MPV=1,MAXP=3,CODEA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MPCOL=['#C8F805','#38E8FF','#FFA21F']; // colores de J1, J2 y J3
+const MP={on:false,host:false,code:'',phase:'',st:'off',hostId:'',rd:0,myRd:0,mode:'race',lvl:0,pl:[],rs:null,at:0,off:0,offOk:false,offN:[],T0:0,hold:false,goT:0,arr:false,pend:'',shownRd:-1,cdN:-1,
+  firstAt:0,rxR:0,rq:0,txR:0,lastP:0,lastB:0,lastC:0,lastJ:0,lastE:0,lastD:0,remote:false,slow:false,joinT:0,upT:0,conT:0,probeT:0,tries:0};
+const mpNow=()=>performance.now(),mpMe=()=>MP.pl.find(p=>p.id===NET.id);
+const hero16=v=>{v=v|0;return v>=1&&v<=6?v:1},num=v=>typeof v==='number'&&isFinite(v)?v:0;
+const mpTag=p=>'J'+(p.slot+1);
+const mkPl=(id,hr,slot)=>({id,hero:hero16(hr),slot,seen:mpNow(),st:0,ms:-1,li:5,g:{x:0,y:0,tx:0,ty:0,vx:0,vy:0,face:1,on:true,vis:false,rx:0,A:newAnim(50+slot*7)}});
+function mpCode(){const a=(window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(5)):Array.from({length:5},()=>Math.random()*256|0);return Array.from(a,b=>CODEA[b%32]).join('')}
+const mpTopic=c=>'nearmiss/v1/'+c;
+const mpLink=()=>location.origin+location.pathname+'#sala='+MP.code;
+function mpHashCode(){const m=/[#&]sala=([A-Za-z0-9]{5})(?![A-Za-z0-9])/.exec(location.hash||'');return m?m[1].toUpperCase():''}
+
+function mpReset(){
+  netStop();
+  Object.assign(MP,{on:false,host:false,code:'',phase:'',st:'off',hostId:'',rd:0,myRd:0,pl:[],rs:null,at:0,off:0,offOk:false,offN:[],hold:false,arr:false,shownRd:-1,cdN:-1,firstAt:0,rxR:0,rq:0,upT:0,slow:false,txR:0,lastP:0,lastB:0,lastC:0,lastJ:0,lastE:0,tries:0})}
+function mpCreate(){
+  if(!MPOK||MP.on)return;
+  mpReset();MP.on=true;MP.host=true;MP.code=mpCode();MP.phase='connecting';MP.conT=mpNow();
+  netStart(mpTopic(MP.code),mpOnMsg);mpUiStatus('mpConn')}
+function mpJoin(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!MPOK||MP.on)return;
+  if(!/^[A-HJ-NP-Z2-9]{5}$/.test(code)){mpUiErr('mpErrCode');return}
+  mpReset();MP.on=true;MP.host=false;MP.code=code;MP.phase='joining';MP.joinT=mpNow();
+  netStart(mpTopic(code),mpOnMsg);mpUiStatus('mpJoining')}
+function mpCreated(){ // nadie más usa este código: la sala queda abierta
+  MP.phase='';MP.st='lobby';MP.hostId=NET.id;MP.pl=[mkPl(NET.id,hero,0)];MP.rxR=mpNow();MP.offOk=true;MP.off=0;
+  mpBroadcast();mpUiLobby()}
+function mpLeave(key){ // salir de la sala (por mi gusto o por un problema: key es el aviso que se muestra)
+  if(!MP.on)return;
+  if(MP.phase==='')netBye();else netStop();
+  MP.on=false;MP.hold=false;MP.st='off';MP.pl=[];MP.phase='';MP.rs=null;paused=false;state='menu';
+  if(key)mpUiErr(key);else show('menu')}
+function netBye(){ // avisa que me voy (dos veces, por si uno se pierde) y cierra un momento después
+  const bks=NET.bks,tp=NET.topic,id=NET.id;NET.onm=null;NET.onup=null;NET.bks=[];
+  const say=()=>{const s=JSON.stringify({t:'l',s:id,q:++NET.seq});bks.forEach(b=>b.pub(tp,s))};
+  say();setTimeout(say,150);setTimeout(()=>bks.forEach(b=>b.close()),600)}
+
+/* ---- Mensajes de la sala ---- */
+const mpRosterMsg=()=>({t:'r',v:MPV,rd:MP.rd,st:MP.st,m:MP.mode,l:MP.lvl,at:Math.round(MP.at),pl:MP.pl.map(p=>[p.id,p.hero,p.slot,p.st,p.ms,p.li]),rs:MP.rs});
+function mpBroadcast(){if(MP.host&&MP.on&&!MP.phase)netSend(mpRosterMsg())}
+function mpApplyRoster(m){ // el anfitrión manda la lista de jugadores y el estado de la sala: aquí se copia
+  const nr=m.rd>MP.rd,old=new Map(MP.pl.map(p=>[p.id,p]));
+  MP.pl=m.pl.slice(0,MAXP).map(e=>{const id=String(e[0]).slice(0,12);let p=old.get(id);if(!p)p=mkPl(id,e[1],e[2]|0);
+    p.hero=hero16(e[1]);p.slot=Math.max(0,Math.min(2,e[2]|0));
+    if(nr){p.st=0;p.ms=-1;p.li=5;p.g.vis=false}
+    const st=e[3]|0,li=e[5]|0;if(st>p.st){p.st=st;p.ms=num(+e[4])}if(li>=0&&li<p.li)p.li=li;
+    return p});
+  MP.rd=m.rd|0;MP.mode=m.m==='coop'?'coop':'race';MP.lvl=Math.max(0,Math.min(NL-1,m.l|0));MP.at=num(+m.at);
+  const was=MP.st;MP.st=m.st==='play'||m.st==='res'?m.st:'lobby';MP.rs=m.rs&&typeof m.rs==='object'?m.rs:null;
+  return{nr,was}}
+function mpOnMsg(m){
+  try{
+    const now=mpNow(),q=MP.pl.find(p=>p.id===m.s);if(q)q.seen=now;
+    switch(m.t){
+    case 'r':{ // lista de la sala
+      if(MP.host){ // otro anfitrión con el mismo código mientras yo estrenaba la sala: cambio de código
+        if(MP.phase==='probing'||MP.phase==='connecting'){if(++MP.tries<6){MP.code=mpCode();netSwitch(mpTopic(MP.code));MP.phase='probing';MP.probeT=now+1300}else mpLeave('mpErrNet')}
+        return}
+      if(!Array.isArray(m.pl)||m.pl.length>MAXP||!m.pl.every(Array.isArray))return;
+      if(MP.hostId&&m.s!==MP.hostId)return;
+      if(MP.hostId&&m.q<=MP.rq)return; // un mensaje viejo que llegó tarde
+      if(m.v!==MPV){mpLeave('mpErrVer');return}
+      const inn=m.pl.some(e=>e[0]===NET.id);
+      if(MP.phase==='joining'){
+        if(!inn){if(m.pl.length>=MAXP)mpLeave('mpErrFull');else if(m.st!=='lobby')mpLeave('mpErrBusy');return} // todavía no me aceptó: sigo avisando
+        MP.phase='';MP.hostId=m.s;MP.rxR=now;MP.rq=m.q;MP.st='lobby';mpApplyRoster(m);sfx('pop');mpUiLobby();return}
+      MP.rxR=now;MP.rq=m.q;
+      if(!inn){mpLeave('mpKick');return}
+      const r=mpApplyRoster(m);
+      if(MP.st==='play'&&(r.nr||MP.myRd<MP.rd))mpBeginRound();
+      else if(MP.st==='res')mpShowResults();
+      else if(MP.st==='lobby'&&(scr==='mpr'||state==='play'||state==='loading')){MP.hold=false;state='menu';paused=false;mpUiLobby()}
+      else mpUiRefresh();
+      break}
+    case 'j':{ // alguien quiere entrar
+      if(!MP.host||MP.phase)return;
+      if(m.v!==MPV){netSend({t:'x',to:m.s,w:'v'});return}
+      const ex=MP.pl.find(p=>p.id===m.s);
+      if(ex){ex.hero=hero16(m.h);ex.seen=now;mpBroadcast();return}
+      if(MP.st!=='lobby'){netSend({t:'x',to:m.s,w:'b'});return}
+      if(MP.pl.length>=MAXP){netSend({t:'x',to:m.s,w:'f'});return}
+      let sl=0;while(MP.pl.some(p=>p.slot===sl))sl++;
+      MP.pl.push(mkPl(m.s,m.h,sl));sfx('pop');mpBroadcast();mpUiRefresh();break}
+    case 'x':{ // el anfitrión no me deja entrar
+      if(m.to!==NET.id||MP.host)return;
+      mpLeave(m.w==='f'?'mpErrFull':m.w==='b'?'mpErrBusy':'mpErrVer');break}
+    case 'pi': if(MP.host&&!MP.phase)netSend({t:'po',to:m.s,c:num(m.c),h:now});break; // reloj: el anfitrión contesta su hora
+    case 'po':{
+      if(m.to!==NET.id||MP.host)return;
+      const rtt=now-num(m.c);if(rtt<0||rtt>5000)return;
+      MP.offN.push([rtt,num(m.h)+rtt/2-now]);if(MP.offN.length>8)MP.offN.shift();
+      MP.off=MP.offN.reduce((a,c)=>c[0]<a[0]?c:a)[1];MP.offOk=true;break}
+    case 'p':{ // posición de otro jugador
+      if(!q||m.rd!==MP.rd||q.id===NET.id)return;
+      const g=q.g;
+      if(typeof m.x==='number'){g.tx=Math.max(-300,Math.min(12000,num(m.x)));g.ty=Math.max(-300,Math.min(900,num(m.y)));g.vx=Math.max(-8,Math.min(8,num(m.vx)));g.vy=Math.max(-16,Math.min(16,num(m.vy)));g.face=m.f<0?-1:1;g.on=!!m.o;g.rx=now;
+        if(!g.vis){g.x=g.tx;g.y=g.ty;g.vis=true}}
+      const st=m.st|0;if(st>q.st&&st<=3){q.st=st;q.ms=num(+m.ms)}
+      const li=m.li|0;if(li>=0&&li<q.li)q.li=li;
+      if(scr==='mpr')mpUiRefresh();
+      break}
+    case 'd': // cooperativo: alguien murió, así que mueren todos los que siguen jugando
+      if(q&&MP.mode==='coop'&&MP.st==='play'&&m.rd===MP.rd&&state==='play'&&!MP.hold&&!dead&&!P.ex&&mpNow()-MP.lastD>1800){MP.remote=true;die();MP.remote=false}
+      break;
+    case 'l':{
+      if(!MP.host&&m.s===MP.hostId){mpLeave('mpClosed');return}
+      if(MP.host&&!MP.phase){const i=MP.pl.findIndex(p=>p.id===m.s);if(i>0){MP.pl.splice(i,1);mpBroadcast();mpUiRefresh();if(MP.st==='play')mpCheckEnd()}}
+      break}
+    }
+  }catch(e){}
+}
+
+/* ---- Cada cuadro del juego ---- */
+function mpTick(){
+  const now=mpNow();
+  for(const p of MP.pl){ // los fantasmas se mueven suave hacia donde dijo su dueño por última vez
+    if(p.id===NET.id)continue;const g=p.g;if(!g.vis)continue;
+    if(now-g.rx>2500){g.vis=false;continue}
+    const age=Math.min(9,(now-g.rx)/16.7);
+    g.x+=(g.tx+g.vx*age-g.x)*.32;g.y+=(g.ty-g.y)*.32;
+    animStep(g.A,g.vx,g.on?0:g.vy,g.on,g.face)}
+  if(MP.phase==='connecting'){
+    if(netUp()>0){MP.phase='probing';MP.probeT=now+1300}else if(now-MP.conT>10000)mpLeave('mpErrNet')}
+  else if(MP.phase==='probing'){if(now>=MP.probeT)mpCreated()}
+  else if(MP.phase==='joining'){
+    if(netUp()===0){if(now-MP.joinT>10000)mpLeave('mpErrNet')}
+    else{
+      if(!MP.upT)MP.upT=now;
+      if(now-MP.lastJ>1000){MP.lastJ=now;netSend({t:'j',v:MPV,h:hero});netSend({t:'pi',c:now})}
+      if(now-MP.upT>7000&&!MP.slow){MP.slow=true;mpUiStatus('mpJoinWait')}
+      if(now-MP.upT>25000)mpLeave('mpErrNone')}}
+  else{
+    if(MP.host){
+      if(now-MP.txR>1000){MP.txR=now;mpPrune();mpBroadcast()}
+      if(MP.st==='play'&&now-MP.lastE>200){MP.lastE=now;mpCheckEnd()}}
+    else{
+      if(now-MP.rxR>mpSilent()){mpLeave('mpLost');return}
+      if(now-MP.lastC>4000){MP.lastC=now;netSend({t:'pi',c:now})}
+      if(now-MP.lastB>2000){MP.lastB=now;netSend({t:'b'})}}
+    const me=mpMe();
+    if(me&&MP.st==='play'&&MP.myRd===MP.rd&&now-MP.lastP>(me.st?500:115)){MP.lastP=now;mpSendP(me)}
+  }
+}
+const mpSilent=()=>MP.st==='play'?15000:45000; // cuánto se espera a alguien que no da señales (en la sala se espera más: quizá está mandando el link por WhatsApp)
+function mpPrune(){ // el anfitrión saca a quien lleva mucho sin dar señales
+  const now=mpNow(),n=MP.pl.length;
+  MP.pl=MP.pl.filter(p=>p.id===NET.id||now-p.seen<mpSilent());
+  if(MP.pl.length!==n){mpBroadcast();mpUiRefresh();if(MP.st==='play')mpCheckEnd()}}
+function mpDied(){ // lo llama die(): en cooperativo se avisa a los demás (dos veces, por si se pierde uno)
+  MP.lastD=mpNow();
+  if(MP.mode==='coop'&&MP.st==='play'&&!MP.remote){const rd=MP.rd;netSend({t:'d',rd});setTimeout(()=>{if(MP.on&&MP.rd===rd)netSend({t:'d',rd})},140)}}
+function mpWake(){const n=mpNow();MP.rxR=n;MP.pl.forEach(p=>{p.seen=n})} // al volver a la página no se cuenta el tiempo que estuvo dormida
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MP.on)mpWake()});
+addEventListener('pagehide',e=>{if(e.persisted||!MP.on||MP.phase)return;const s=JSON.stringify({t:'l',s:NET.id,q:++NET.seq});NET.bks.forEach(b=>b.pub(NET.topic,s))}); // si cierran la pestaña, los demás se enteran al instante
+function mpSendP(me){
+  const o={t:'p',rd:MP.rd,st:me.st,ms:me.ms,li:Math.max(0,lives)};
+  if(me.st===0){if(!P||state!=='play')return;o.x=+P.x.toFixed(1);o.y=+P.y.toFixed(1);o.vx=+P.vx.toFixed(1);o.vy=+P.vy.toFixed(1);o.f=P.face<0?-1:1;o.o=(P.on||P.coy>=5)?1:0}
+  netSend(o)}
+
+/* ---- Partida: empezar, esperar la cuenta atrás, llegar a la puerta o quedarse sin vidas ---- */
+function mpStart(){ // solo el anfitrión: empieza (o repite) la partida con todos los que están en la sala
+  if(!MP.host||MP.phase||MP.pl.length<2||(MP.st!=='lobby'&&MP.st!=='res'))return;
+  MP.rd++;MP.st='play';MP.rs=null;MP.at=mpNow()+5200;MP.off=0;MP.offN=[];MP.offOk=true;
+  MP.pl.forEach(p=>{p.st=0;p.ms=-1;p.li=5;p.g.vis=false});
+  mpBroadcast();setTimeout(mpBroadcast,160);mpBeginRound()}
+function mpBeginRound(){
+  if(!MP.offOk&&!MP.host){MP.offOk=true;MP.off=0}
+  MP.myRd=MP.rd;MP.firstAt=0;MP.arr=false;MP.shownRd=-1;
+  const me=mpMe();if(me){me.st=0;me.ms=-1;me.li=5}
+  MP.pl.forEach(p=>{p.g.vis=false});
+  MP.T0=MP.at-MP.off;const d=MP.T0-mpNow();if(d>9000||d<-9000)MP.T0=mpNow()+2500; // si el reloj salió raro, empieza en 2 segundos y medio
+  MP.hold=true;MP.cdN=-1;MP.goT=0;MP.lastP=0;
+  paused=false;startLevel(MP.lvl)}
+function mpLevelBegin(){spawnT=0;MP.hold=mpNow()<MP.T0;if(!MP.hold)MP.goT=mpNow()} // la carga terminó: se espera la cuenta atrás
+function mpHold(){ // true mientras falta para la salida (todos arrancan a la vez)
+  if(!MP.hold)return false;
+  const r=MP.T0-mpNow();
+  if(r<=0){MP.hold=false;MP.goT=mpNow();t0=frame;tm=0;sfx('pop');return false}
+  const n=Math.ceil(r/1000);if(n<=3&&n!==MP.cdN){MP.cdN=n;sfx('click')}
+  animStep(AN,0,0,true,P.face);return true}
+function mpDoor(){const me=mpMe();if(me&&me.st===0){me.st=2;me.ms=Math.max(1,Math.round(mpNow()-MP.T0));MP.lastP=0}}
+function mpArrived(){ // terminó la animación de entrar por la puerta
+  if(MP.arr)return;MP.arr=true;state='menu';sfx('star');
+  if(MP.st==='res')mpShowResults();else mpUiRes()}
+function mpOut(){ // sin corazones
+  const me=mpMe();if(me&&me.st===0){me.st=3;me.ms=-1;MP.lastP=0}
+  MP.arr=true;state='menu';sfx('over');duck(2);
+  if(MP.st==='res')mpShowResults();else mpUiRes()}
+function mpCheckEnd(){ // solo el anfitrión: ¿ya terminó la partida?
+  if(!MP.host||MP.st!=='play'||MP.phase)return;
+  const a=MP.pl,now=mpNow();if(!a.length)return;
+  const done=a.filter(p=>p.st===2),out=a.filter(p=>p.st===3);let end=false,ok=false;
+  if(MP.mode==='coop'){
+    if(out.length)end=true;
+    else if(done.length===a.length){end=true;ok=true}}
+  else{
+    if(done.length&&!MP.firstAt)MP.firstAt=now;
+    if(done.length+out.length===a.length||(MP.firstAt&&now-MP.firstAt>30000))end=true}
+  if(a.length<2&&!end){end=true;ok=MP.mode==='coop'&&done.length===a.length}
+  if(end)mpEndRound(ok)}
+function mpEndRound(ok){
+  const key=p=>p.st===2?p.ms:p.st===0?1e12:2e12,rank=[...MP.pl].sort((a,b)=>key(a)-key(b));
+  const won=MP.mode==='race'&&rank.length&&rank[0].st===2?rank[0].id:'';
+  MP.rs={ok:!!ok,w:won,t:MP.mode==='coop'&&ok?Math.max(...MP.pl.map(p=>p.ms)):0,o:rank.map(p=>[p.id,p.st,p.ms])};
+  MP.st='res';mpBroadcast();setTimeout(mpBroadcast,160);mpShowResults()}
+function mpShowResults(){
+  if(MP.shownRd===MP.rd)return;MP.shownRd=MP.rd;
+  paused=false;MP.hold=false;state='menu';
+  const rs=MP.rs,win=rs&&(MP.mode==='coop'?rs.ok:rs.w===NET.id);sfx(win?'win':'over');duck(win?1.8:1.4);
+  mpUiRes()}
+function mpToLobby(){if(!MP.host||MP.st!=='res')return;MP.st='lobby';MP.rs=null;mpBroadcast();mpUiLobby()} // el anfitrión vuelve a la sala para cambiar el nivel o el tipo
+function mpSetMode(m){if(MP.host&&MP.st==='lobby'){MP.mode=m==='coop'?'coop':'race';mpBroadcast();mpUiRefresh()}}
+function mpSetLvl(i){if(MP.host&&MP.st==='lobby'){MP.lvl=(i+NL)%NL;mpBroadcast();mpUiRefresh()}}
+function mpIntroDone(){ // si se entró con el link de una sala, al terminar la intro se entra solo
+  const c=MP.pend;if(!c||!MPOK)return;MP.pend='';
+  setTimeout(()=>{if(state==='menu'&&!MP.on&&scr==='menu')mpOpen(c,true)},450)}
 
 /* ---------- Dibujo: noche con tinte verde que se oscurece nivel a nivel; lo negro lleva borde blanco para verse siempre ---------- */
 const hsh=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -1302,7 +1698,7 @@ function hud(){
   for(let i=0;i<5;i++){const x=27+i*23,y=22;
     if(i<shown)heartFull(x,y,16);
     else{const pop=dead&&i===lives&&t>=30&&t<46?1+.45*(1-(t-30)/16):1;heartBroken(x,y,16*pop,1,pop>1?1.6:1)}}
-  const tw=96,tx=two?148:vw/2-tw/2;pill(tx,8,tw,28);
+  const tw=96,tx=two?148:vw/2-tw/2;MPH.x=tx;MPH.s=s;pill(tx,8,tw,28);
   cx.strokeStyle=LIME;cx.lineWidth=1.7;cx.beginPath();cx.arc(tx+16,22,6,0,7);cx.moveTo(tx+16,22);cx.lineTo(tx+16,18.2);cx.moveTo(tx+16,22);cx.lineTo(tx+19,23.6);cx.stroke();cx.fillStyle=LIME;cx.fillRect(tx+14.5,14,3,2);
   const ts=fmtT(tm);cx.font='800 13px '+BODY;cx.fillStyle='#fff';cx.textAlign='left';
   let nx=tx+28;cx.textAlign='center';for(const ch of ts){const cw=ch===':'||ch==='.'?4.6:8.6;cx.fillText(ch,nx+cw/2,23);nx+=cw}cx.textAlign='left';
@@ -1311,14 +1707,14 @@ function hud(){
     if(on){cx.fillStyle=LIME;cx.fill();cx.strokeStyle='#000';cx.lineWidth=1.2;cx.stroke()}else{cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.6;cx.stroke()}}
   cx.restore();cx.textBaseline='alphabetic';
 }
-function lab1(c,txt,x,y,size,fill){c.textAlign='center';c.font='900 '+size+'px '+HEAD;c.lineJoin='round';c.lineWidth=size*.3;c.strokeStyle='#000';c.strokeText(txt,x,y);c.fillStyle=fill||'#fff';c.fillText(txt,x,y)}
+function lab1(c,txt,x,y,size,fill,sw){c.textAlign='center';c.font='900 '+size+'px '+HEAD;c.lineJoin='round';c.lineWidth=size*(sw||.3);c.strokeStyle='#000';c.strokeText(txt,x,y);c.fillStyle=fill||'#fff';c.fillText(txt,x,y)}
 const LBC=document.createElement('canvas'),LBX=LBC.getContext('2d');
-function label(txt,y,size,fill){ // texto con contorno negro (si se está desvaneciendo se pinta aparte para que el contorno no se vea doble)
+function label(txt,y,size,fill,sw){ // texto con contorno negro (sw: grosor del contorno, por defecto .3 del tamaño) (si se está desvaneciendo se pinta aparte para que el contorno no se vea doble)
   const a=cx.globalAlpha;if(a<.01)return;
-  if(a>.995){lab1(cx,txt,VW/2,y,size,fill);return}
+  if(a>.995){lab1(cx,txt,VW/2,y,size,fill,sw);return}
   LBX.font='900 '+size+'px '+HEAD;const tw=Math.ceil(LBX.measureText(txt).width+size),th=Math.ceil(size*1.7),base=size*1.2;
   LBC.width=Math.max(1,Math.ceil(tw*sc));LBC.height=Math.max(1,Math.ceil(th*sc));LBX.setTransform(sc,0,0,sc,0,0);LBX.clearRect(0,0,tw,th);
-  lab1(LBX,txt,tw/2,base,size,fill);cx.drawImage(LBC,VW/2-tw/2,y-base,tw,th)}
+  lab1(LBX,txt,tw/2,base,size,fill,sw);cx.drawImage(LBC,VW/2-tw/2,y-base,tw,th)}
 function lifeOverlay(){ // al perder una vida aparecen los corazones y uno se rompe
   const t=DEAD_F-dead,a=Math.min(1,t/8,dead/9),cxm=VW/2,cym=VH/2+8,gap=46,sz=34;
   cx.fillStyle='rgba(0,0,0,'+(.55*a)+')';cx.fillRect(0,0,VW,VH);
@@ -1439,12 +1835,14 @@ function drawWorld(){
   for(const s of stars){if(s.got)continue;const k=1+Math.sin(frame/8+s.x)*.08;drawStar(s.x,s.y+Math.sin(frame/14+s.x)*2,11*k,Math.sin(frame/30+s.x)*.18,LIME);
     if((frame>>4&1)===0){cx.strokeStyle=pal.dk?'#fff':'#000';cx.lineWidth=1.6;const sx=s.x+13,sy=s.y-13;cx.beginPath();cx.moveTo(sx-3,sy);cx.lineTo(sx+3,sy);cx.moveTo(sx,sy-3);cx.lineTo(sx,sy+3);cx.stroke()}}
   for(const e of ents)if(!e.gone)drawEnt(e);
+  if(MP.on)drawGhosts();
   if(state==='play'||dead)drawHeroW();
+  if(MP.on)mpOwnTag();
   drawParts(pal.dk);
   cx.restore();
   cx.textBaseline='alphabetic';
   if(state==='play'){
-    hud();
+    hud();if(MP.on){mpHud();mpOverlay(oy)}
     if(tm<130&&!dead){const a=Math.min(1,tm/12,(130-tm)/22),y=oy+128;cx.globalAlpha=Math.max(0,a);label(d.level+' '+(lvl+1),y,22,LIME);label(d.names[lvl],y+20,12,'#fff');cx.globalAlpha=1}
     if(WEB&&touchUI&&rotN<=3&&tm<420&&!dead&&oy>70&&matchMedia('(orientation:portrait)').matches){const a=Math.min(1,tm/30,(420-tm)/40);cx.globalAlpha=Math.max(0,a);label(d.gr,oy+176,11,'#fff');cx.globalAlpha=1} // en vertical sobra cielo: ahí va el aviso de girar el celular
     if(dead){if(DEAD_F-dead<4){cx.fillStyle='rgba(255,255,255,'+(.32*(1-(DEAD_F-dead)/4))+')';cx.fillRect(0,0,VW,VH)}lifeOverlay()}
@@ -1500,8 +1898,56 @@ function draw(){
   if(state==='done'&&UNL)drawUnl();
 }
 
+/* ---------- Multijugador, parte 3: dibujo de los otros jugadores (fantasmas), la cuenta atrás y sus marcadores ---------- */
+const MPH={x:0,s:1}; // dónde quedó el reloj del marcador (lo anota hud()): los marcadores de los demás van justo debajo
+const GHC=document.createElement('canvas'),GHX=GHC.getContext('2d');
+function drawGhosts(){ // los demás jugadores: su personaje, transparente, con su etiqueta (J1, J2, J3)
+  const gw=Math.ceil(76*sc),gh=Math.ceil(60*sc);
+  for(const p of MP.pl){
+    if(p.id===NET.id||p.st>=2||!p.g.vis)continue;
+    const c=CHARS[p.hero-1];if(!c||!c.ready)continue;const g=p.g;
+    if(GHC.width!==gw||GHC.height!==gh){GHC.width=gw;GHC.height=gh}else GHX.clearRect(0,0,gw,gh);
+    GHX.setTransform(sc,0,0,sc,0,0);
+    drawChar(GHX,c,38,54,g.A,c.h,{dpr:sc}); // los pies quedan en (38, 54) de este lienzo
+    const fx=g.x+11,fy=g.y+28;
+    cx.globalAlpha=.6;cx.drawImage(GHC,fx-38,fy-54,76,60);cx.globalAlpha=1;
+    lab1(cx,mpTag(p),fx,fy-c.h-5,9,MPCOL[p.slot]);
+  }
+}
+function mpOwnTag(){ // mi etiqueta, solo al principio, para saber cuál soy entre tantos personajes juntos
+  if(state!=='play'||dead||!P||!MP.on)return;
+  const me=mpMe();if(!me)return;
+  if(MP.hold||(MP.goT&&mpNow()-MP.goT<3000)){
+    const a=MP.hold?1:Math.max(0,1-(mpNow()-MP.goT-1800)/1200);cx.globalAlpha=a;
+    lab1(cx,mpTag(me)+' · '+T().mpYou.toUpperCase(),P.x+P.w/2,P.y-22,9,MPCOL[me.slot]);cx.globalAlpha=1}
+}
+function mpHud(){ // debajo del reloj: cada jugador con su color, sus corazones y si ya llegó (✓) o se quedó sin vidas (✗)
+  const o=MP.pl.filter(p=>p.id!==NET.id);if(!o.length)return;
+  cx.save();if(MPH.s!==1)cx.scale(MPH.s,MPH.s);cx.textBaseline='middle';cx.textAlign='left';
+  let x=MPH.x;const y=40,h=20,w=54;
+  for(const p of o){
+    const col=MPCOL[p.slot],my=y+h/2;
+    cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fillStyle='rgba(5,8,4,.82)';cx.fill();cx.lineWidth=1.4;cx.strokeStyle=col;cx.stroke();
+    cx.font='900 9px '+HEAD;cx.fillStyle=col;cx.fillText(mpTag(p),x+6,my+.5);
+    const ix=x+38;
+    if(p.st===2){cx.strokeStyle=LIME;cx.lineWidth=2.2;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(ix-5,my);cx.lineTo(ix-1.5,my+3.4);cx.lineTo(ix+5,my-3.6);cx.stroke();cx.lineCap='butt'}
+    else if(p.st===3){cx.strokeStyle='#FF5A5A';cx.lineWidth=2.2;cx.lineCap='round';cx.beginPath();cx.moveTo(ix-3.5,my-3.5);cx.lineTo(ix+3.5,my+3.5);cx.moveTo(ix+3.5,my-3.5);cx.lineTo(ix-3.5,my+3.5);cx.stroke();cx.lineCap='butt'}
+    else{heartFull(ix-5,my,10);cx.font='800 10px '+BODY;cx.fillStyle='#fff';cx.fillText(String(p.li),ix+2,my+.5)}
+    x+=w+5}
+  cx.restore();cx.textBaseline='alphabetic';cx.textAlign='left'}
+function mpOverlay(oy){ // cuenta atrás en el centro: Prepárense, 3, 2, 1, ¡YA!
+  const now=mpNow();let txt='',col='#fff',sz=30,a=1;
+  if(MP.hold){const r=MP.T0-now,n=Math.ceil(r/1000);
+    if(n>3){txt=T().mpReady;sz=20;a=Math.min(1,(5200-r)/300+.2)}
+    else{txt=String(n);sz=58*(1+.35*((r%1000)/1000))}}
+  else if(MP.goT&&now-MP.goT<900){txt=T().mpGo;col=LIME;sz=44;a=Math.min(1,(900-(now-MP.goT))/400)}
+  if(!txt)return;
+  const y=oy+BH*.52;cx.globalAlpha=Math.max(0,a);label(txt,y,sz,col,sz>30?.15:.3);
+  if(MP.hold){label((MP.mode==='coop'?T().mpCoop:T().mpRace).toUpperCase(),y+26,11,'#fff')}
+  cx.globalAlpha=1}
+
 /* ---------- Pantallas, idioma y ajustes ---------- */
-const SC=['menu','levels','how','skin','set','bye','loading','over','done','pause'];
+const SC=['menu','levels','how','skin','set','bye','loading','over','done','pause','mp','mpl','mpr'];
 let scr='';
 /* Web: si un menú no cabe en la pantalla (celular horizontal, ventana chica), se achica para que se vea completo */
 function fitUI(){
@@ -1587,15 +2033,18 @@ function setTheme(id){
 document.querySelectorAll('.th').forEach(b=>b.onclick=()=>{if(b.dataset.theme===thId)return;sfx('click');setTheme(b.dataset.theme)});
 
 /* Pausa: el juego queda quieto y se abre el menú completo (los submenús vuelven aquí) */
-function pauseGame(){if(state!=='play'||paused)return;paused=true;for(const k in keys)keys[k]=false;sfx('click');show('pause')}
+function pauseGame(){if(state!=='play'||paused)return;paused=true;for(const k in keys)keys[k]=false;sfx('click');
+  $('prst').classList.toggle('hide',MP.on);$('plv').classList.toggle('hide',MP.on);$('pmenu').textContent=MP.on?T().mpLeave:T().mainMenu; // en multijugador no se reinicia ni se cambia de nivel desde aquí
+  show('pause')}
 function resumeGame(){if(!paused)return;paused=false;show(null)}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{let g=b.dataset.go;sfx('click');
   if(g==='bye'&&DESK&&window.desktop&&window.desktop.quit){window.desktop.quit();return} // en la versión de PC, Salir cierra el juego al instante
+  if(g==='mp'){mpOpen();return}
   if(paused){if(g==='menu')g='pause'}else state='menu'; // en pausa, "Volver" regresa al menú de pausa y el nivel sigue ahí
   if(g==='levels')renderLevels();if(g==='skin')renderSkins();show(g)});
 $('pcont').onclick=()=>{sfx('click');resumeGame()};
 $('prst').onclick=()=>{sfx('click');startLevel(lvl)};
-$('pmenu').onclick=()=>{sfx('click');paused=false;state='menu';show('menu')};
+$('pmenu').onclick=()=>{sfx('click');paused=false;if(MP.on){mpLeave();return}state='menu';show('menu')};
 document.querySelectorAll('.lb').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;save();applyLang();sfx('click')});
 $('retry').onclick=()=>{sfx('click');startLevel(lvl)};
 $('nx').onclick=()=>{sfx('click');startLevel(lvl+1)};
@@ -1617,14 +2066,14 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&(state==='play'&&!paused||state==='intro'))e.preventDefault();
   keys[e.code]=true;
   if(state==='intro'){if(!NOSKIP.includes(e.code))skipIntro();return}
-  if(e.code==='Escape'&&state==='menu'&&scr&&scr!=='menu'){sfx('click');show('menu');return}
+  if(e.code==='Escape'&&state==='menu'&&scr&&scr!=='menu'){if(MP.on&&(scr==='mpl'||scr==='mpr'))return;sfx('click');if(MP.on)mpLeave();else show('menu');return}
   if(state!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){ // pausa: abre o cierra; dentro de un submenú, vuelve al menú de pausa
     if(!paused)pauseGame();else if(scr==='pause')resumeGame();else if(e.code==='Escape'){sfx('click');show('pause')}
     return}
   if(paused)return;
   if(['Space','ArrowUp','KeyW','KeyZ'].includes(e.code)&&!e.repeat)P.buf=6;
-  if(e.code==='KeyR'&&!dead)die();
+  if(e.code==='KeyR'&&!dead&&!(MP.on&&MP.hold))die();
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -1723,6 +2172,94 @@ function toggleFS(){try{
     const lk=()=>{try{if(COARSE&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}; // en el celular, a pantalla completa el juego se pone horizontal (si el aparato lo permite)
     if(p&&p.then)p.then(lk,()=>{});else lk()}
 }catch(e){}}
+
+/* ---------- Multijugador, parte 4: pantallas (entrar, sala y resultados) ---------- */
+const mpIn=$('mpcode'),mpErrEl=$('mperr');
+let mpUiQ=0,mpSig='',mpSigR='';
+function mpBusy(b){$('mpcreate').disabled=b;$('mpjoin').disabled=b;mpIn.disabled=b}
+function mpOpen(code,auto){ // pantalla "Multijugador": crear una sala o entrar con un código
+  mpIn.placeholder=T().mpCodePh;mpIn.setAttribute('aria-label',T().mpCodeL);
+  mpErrEl.classList.add('hide');mpBusy(false);if(code)mpIn.value=code;show('mp');
+  if(code&&auto)mpJoin(code)}
+function mpUiStatus(k){mpErrEl.classList.remove('hide','bad');mpErrEl.textContent=T()[k];mpBusy(true);if(scr!=='mp')show('mp');else fitUI()}
+function mpUiErr(k){mpBusy(false);mpErrEl.classList.remove('hide');mpErrEl.classList.add('bad');mpErrEl.textContent=T()[k];mpSig='';
+  mpIn.placeholder=T().mpCodePh;if(MP.code)mpIn.value='';show('mp')}
+function mpHeroCv(hr){ // un personajito para la lista de jugadores
+  const k=document.createElement('canvas'),dp=Math.min(2,window.devicePixelRatio||1),w=40,h=40;k.width=w*dp;k.height=h*dp;
+  const c=k.getContext('2d'),d=CHARS[hr-1];c.setTransform(dp,0,0,dp,0,0);
+  if(d&&d.ready){c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(w/2,h-4,11,2.6,0,0,7);c.fill();drawChar(c,d,w/2,h-4,newAnim(hr+3),h*.78,{dpr:dp})}
+  return k}
+function mpRow(p,extra){ // una fila de jugador: personaje, etiqueta (J1...), nombre y algo a la derecha
+  const d=T(),r=document.createElement('div');r.className='mpp'+(p.id===NET.id?' me':'');r.style.setProperty('--c',MPCOL[p.slot]);r.style.borderColor=MPCOL[p.slot];
+  if(extra&&extra.pos!=null){const e=document.createElement('span');e.className='pos';e.textContent=extra.pos;r.appendChild(e)}
+  r.appendChild(mpHeroCv(p.hero));
+  const tg=document.createElement('span');tg.className='tg';tg.textContent=mpTag(p);r.appendChild(tg);
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=d['char'+p.hero];
+  const sm=document.createElement('small');sm.textContent=[p.id===MP.hostId?d.mpHost:'',p.id===NET.id?d.mpYou:''].filter(Boolean).join(' · ');if(sm.textContent)nm.appendChild(sm);
+  r.appendChild(nm);
+  if(extra&&extra.right){const e=document.createElement('span');e.className='rt'+(extra.dim?' dim':'');e.textContent=extra.right;r.appendChild(e)}
+  return r}
+function mpEmptyRow(){const r=document.createElement('div');r.className='mpp empty';r.textContent=T().mpEmpty;return r}
+function mpLvLabel(){const d=T();return d.level+' '+(MP.lvl+1)+'<small>'+d.names[MP.lvl]+'</small>'}
+function mpUiLobby(){state='menu';paused=false;mpSig='';show('mpl');mpRenderLobby()}
+function mpRenderLobby(){
+  const d=T(),host=MP.host;
+  const sig=[lang,MP.code,MP.lvl,MP.mode,host,MP.pl.map(p=>p.id+p.hero+p.slot).join()].join('|');
+  $('mpcv').textContent=MP.code;
+  if(sig!==mpSig){mpSig=sig;
+    const g=$('mps');g.innerHTML='';
+    [...MP.pl].sort((a,b)=>a.slot-b.slot).forEach(p=>g.appendChild(mpRow(p)));
+    for(let i=MP.pl.length;i<MAXP;i++)g.appendChild(mpEmptyRow());
+    document.querySelectorAll('#mpmode .lb').forEach(b=>{b.textContent=b.dataset.m==='coop'?d.mpCoop:d.mpRace;b.setAttribute('aria-pressed',b.dataset.m===MP.mode?'true':'false');b.disabled=!host});
+    $('mpmd').textContent=MP.mode==='coop'?d.mpCoopD:d.mpRaceD;
+    $('mplv').innerHTML=mpLvLabel();$('mplp').classList.toggle('hide',!host);$('mpln').classList.toggle('hide',!host);
+    fitUI()}
+  const ok=MP.pl.length>=2;
+  $('mpgo').classList.toggle('hide',!host);$('mpgo').disabled=!ok;
+  $('mpwait').textContent=host?(ok?'':d.mpNeed):d.mpWaitHost;$('mpwait').classList.toggle('hide',host&&ok)}
+function mpUiRes(){mpSigR='';state='menu';show('mpr');mpRenderRes()}
+function mpRenderRes(){
+  const d=T(),me=mpMe(),res=MP.st==='res',rs=MP.rs,g=$('mprl');
+  const sig=[lang,MP.st,MP.mode,MP.host,JSON.stringify(rs),MP.pl.map(p=>p.id+p.hero+p.st+p.ms).join()].join('|');
+  if(sig===mpSigR)return;mpSigR=sig;g.innerHTML='';
+  let title,sub='';
+  if(!res){title=me&&me.st===2?d.mpArrived:d.overT;sub=d.mpWaitOthers}
+  else if(MP.mode==='coop'){title=rs&&rs.ok?d.mpTeamWin:d.mpTeamLose;sub=rs&&rs.ok?d.mpTeamTime+': '+fmtT((rs.t||0)*.06):''}
+  else{const w=rs&&MP.pl.find(p=>p.id===rs.w);title=w?d.mpWinner(mpTag(w)+' · '+d['char'+w.hero]):d.mpNoWin;sub=''}
+  $('mprt').textContent=title;$('mprs').textContent=sub;$('mprs').classList.toggle('hide',!sub);
+  let order=MP.pl;
+  if(res&&rs&&Array.isArray(rs.o)){const o=rs.o.map(e=>MP.pl.find(p=>p.id===e[0])).filter(Boolean);MP.pl.forEach(p=>{if(!o.includes(p))o.push(p)});order=o}
+  let pos=0;
+  order.forEach(p=>{
+    let right,dim=false,ps=null;
+    if(p.st===2){right=fmtT(p.ms*.06);if(MP.mode==='race'){pos++;ps=pos}}
+    else if(p.st===3){right=d.mpSOut;dim=true}
+    else{right=res?d.mpSNo:d.mpSPlay;dim=true}
+    g.appendChild(mpRow(p,{right,dim,pos:ps}))});
+  const host=MP.host;
+  $('mpagain').classList.toggle('hide',!(res&&host));$('mptoroom').classList.toggle('hide',!(res&&host));
+  $('mprw').textContent=res&&!host?d.mpWaitRes:'';$('mprw').classList.toggle('hide',!(res&&!host));
+  fitUI()}
+function mpUiRefresh(){ // se junta todo lo que llegue en un instante en un solo dibujo
+  if(mpUiQ)return;
+  mpUiQ=setTimeout(()=>{mpUiQ=0;if(scr==='mpl')mpRenderLobby();else if(scr==='mpr')mpRenderRes()},120)}
+
+function mpCopyText(txt,done){
+  const fb=()=>{try{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:-999px;top:0;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,999);const r=document.execCommand('copy');t.remove();done(r)}catch(e){done(false)}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>done(true),fb);else fb()}
+$('mpcreate').onclick=()=>{sfx('click');mpCreate()};
+$('mpjoin').onclick=()=>{sfx('click');mpJoin(mpIn.value)};
+mpIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mpjoin').click()}});
+mpIn.addEventListener('input',()=>{mpIn.value=mpIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)});
+$('mpback').onclick=()=>{sfx('click');if(MP.on)mpLeave();else{state='menu';show('menu')}};
+$('mpcopy').onclick=()=>{sfx('click');const b=$('mpcopy');mpCopyText(mpLink(),ok=>{b.textContent=ok?T().mpCopied:mpLink();setTimeout(()=>{b.textContent=T().mpCopy},2000)})};
+document.querySelectorAll('#mpmode .lb').forEach(b=>b.onclick=()=>{sfx('click');mpSetMode(b.dataset.m)});
+$('mplp').onclick=()=>{sfx('click');mpSetLvl(MP.lvl-1)};
+$('mpln').onclick=()=>{sfx('click');mpSetLvl(MP.lvl+1)};
+$('mpgo').onclick=()=>{sfx('click');mpStart()};
+$('mpexit').onclick=$('mpexit2').onclick=()=>{sfx('click');mpLeave()};
+$('mpagain').onclick=()=>{sfx('click');mpStart()};
+$('mptoroom').onclick=()=>{sfx('click');mpToLobby()};
 /*INIT*/
 applyLang();$('logo').src=LOGO_SRC;applyLogo();
 if(DESK&&!WEB)ensureAudio();
@@ -1752,6 +2289,11 @@ if(WEB){
   Promise.all(FW).catch(()=>{}).then(()=>loadAssets(()=>{if(state==='boot')startIntro()})); // primero la letra del juego, luego los personajes
   setTimeout(()=>{if(state==='boot')startIntro()},5000);
 }
+/* Multijugador: sin conexión posible (por ejemplo la vista previa) no se ofrece; si abrieron un link de sala (#sala=CODIGO), se entra solo al terminar la intro */
+if(!MPOK){const mb=document.querySelector('[data-go="mp"]');if(mb)mb.remove()}
+const mpTake=()=>{const c=mpHashCode();if(c&&MPOK){MP.pend=c;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}return c};
+mpTake();
+addEventListener('hashchange',()=>{if(mpTake()&&state==='menu'&&!MP.on&&scr==='menu')mpIntroDone()});
 requestAnimationFrame(loop);
 })();
 </script>
