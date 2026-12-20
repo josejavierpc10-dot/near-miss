@@ -1403,8 +1403,9 @@ function mpOnMsg(m){
 }
 
 /* ---- Cada cuadro del juego ---- */
+let mpTk=0,mpWl=null,mpWlT=0;
 function mpTick(){
-  const now=mpNow();
+  const now=mpNow();mpTk=now;
   for(const p of MP.pl){ // los fantasmas se mueven suave hacia donde dijo su dueño por última vez
     if(p.id===NET.id)continue;const g=p.g;if(!g.vis)continue;
     if(now-g.rx>2500){g.vis=false;continue}
@@ -1433,7 +1434,14 @@ function mpTick(){
     if(me&&MP.st==='play'&&MP.myRd===MP.rd&&now-MP.lastP>(me.st?500:115)){MP.lastP=now;mpSendP(me)}
   }
 }
-const mpSilent=()=>MP.st==='play'?15000:45000; // cuánto se espera a alguien que no da señales (en la sala se espera más: quizá está mandando el link por WhatsApp)
+const mpSilent=()=>MP.st==='play'?15000:90000; // cuánto se espera a alguien que no da señales (en la sala se espera más: quizá está mandando el link por WhatsApp)
+// La red no debe dormirse con el juego: si la pestaña está en segundo plano el juego no se dibuja (y no corre mpTick),
+// así que un reloj aparte sigue avisando a los demás que seguimos aquí. También mantiene la pantalla encendida en la sala.
+setInterval(()=>{
+  if(!MP.on){if(mpWl){try{mpWl.release()}catch(e){}mpWl=null}return}
+  const n=mpNow();if(n-mpTk>900)mpTick();
+  if(!mpWl&&!document.hidden&&n-mpWlT>5000&&navigator.wakeLock){mpWlT=n;try{navigator.wakeLock.request('screen').then(l=>{mpWl=l;l.addEventListener('release',()=>{if(mpWl===l)mpWl=null})}).catch(()=>{})}catch(e){}}
+},500);
 function mpPrune(){ // el anfitrión saca a quien lleva mucho sin dar señales
   const now=mpNow(),n=MP.pl.length;
   MP.pl=MP.pl.filter(p=>p.id===NET.id||now-p.seen<mpSilent());
