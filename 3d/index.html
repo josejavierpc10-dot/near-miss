@@ -4989,7 +4989,7 @@ function mkRng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+101390422
 const yawOf=(fx,fz)=>Math.atan2(-fx,-fz);
 
 function lvBuild(idx){
-  const lv=lvNew('N'+(idx+1),idx),rnd=mkRng(7001+idx*977),dd=idx/9;
+  const lv=lvNew('N'+(idx+1),idx),rnd=mkRng(7001+idx*977),dd=Math.min(1,idx/9+(idx<4?.12-idx*.02:0));
   let cx=0,cz=0,cy=0,h=0,last=0;
   const FX=()=>DD[h][0],FZ=()=>DD[h][1],RX=()=>DD[(h+1)&3][0],RZ=()=>DD[(h+1)&3][1];
   const X=(u,v)=>cx+u*FX()+v*RX(),Z=(u,v)=>cz+u*FZ()+v*RZ();
@@ -5026,7 +5026,7 @@ function lvBuild(idx){
   S.stairs=(n,rise,run,w)=>{for(let i=0;i<n;i++){S.up(rise);S.box(0,run,-w/2,w/2,-1.6,0,1);S.node(run*.5,0,0,{m:1});last=run;S.adv(run)}};
   S.crumbles=(n,gap,sz,o)=>{o=o||{};gap=Math.min(3.0,gap+.15+.1*dd);sz=Math.max(1.9,sz-.12);for(let i=0;i<n;i++){S.adv(gap);S.up((o.dy||[])[i]||0);const v=(o.dv||[])[i]||0,a=S.box(0,sz,v-sz/2,v+sz/2,-1.1,0,1);lv.bx.pop();lv.cr.push(a);S.node(sz*.5,v,0,{m:1,j:1});last=sz;S.adv(sz)}};
   /* enemigos y trampas sobre una plaza ya puesta: u0 = dónde empieza la plaza (hacia atrás desde el cursor) */
-  S.walkers=(len,w,n,sp,o)=>{o=o||{};n=n+(idx>=2?1:0);sp=sp*(1.18+.1*dd);S.plaza(len,w,{nn:1});S.adv(-len);rowNodes(len,n);
+  S.walkers=(len,w,n,sp,o)=>{o=o||{};n=n+(idx>=1?1:0);sp=sp*(1.18+.1*dd);S.plaza(len,w,{nn:1});S.adv(-len);rowNodes(len,n);
     for(let i=0;i<n;i++){const u=len*(i+1)/(n+1),m=w/2-.7;
       lv.en.push({k:'walk',a:[X(u,-m),cy+.45,Z(u,-m)],b:[X(u,m),cy+.45,Z(u,m)],sp,ph:Math.round(i*(w/sp*60)*(o.sh||.5)),r:.45})}
     S.adv(len)};
@@ -5152,10 +5152,10 @@ const REC=[
 const LVC=[]; // niveles ya armados (se arman al pedirlos)
 function getLevel3(i){if(!LVC[i]){const S=lvBuildRun(i);LVC[i]=S}return LVC[i]}
 const EX=[
- S=>{S.plaza(6,6,{ck:1});S.spikes(11,6,2);S.hops(3,2.4,3.2,[0,.5,0],[0,1,-1])},
- S=>{S.plaza(6,6,{ck:1});S.walkers(13,6,2,2.4);S.crumbles(3,2.0,2.5,{dv:[0,1,-1]})},
- S=>{S.plaza(6,6,{ck:1});S.jets(12,6,2);S.hops(3,2.6,3.0,[0,.6,0],[0,1,-1])},
- S=>{S.plaza(6,6,{ck:1});S.turrets(13,5,3);S.bridge(9,2.4);S.plaza(5,6)},
+ S=>{S.plaza(6,6,{ck:1});S.spikes(12,6,3);S.walkers(13,6,2,2.2);S.hops(4,2.5,3.0,[0,.5,0,.5],[0,1,-1,0])},
+ S=>{S.plaza(6,6,{ck:1});S.jets(12,6,2);S.walkers(13,6,3,2.5);S.crumbles(4,2.0,2.4,{dv:[0,1,-1,0]})},
+ S=>{S.plaza(6,6,{ck:1});S.jets(12,6,2);S.spikes(13,6,3);S.hops(4,2.7,2.9,[0,.6,0,.6],[0,1,-1,0])},
+ S=>{S.plaza(6,6,{ck:1});S.turrets(14,5,3);S.hoppers(12,5,2);S.bridge(10,2.3);S.plaza(5,6)},
  S=>{S.plaza(6,6,{ck:1});S.crushers(13,4.4,2);S.hops(3,2.8,2.8,[0,.6,0],[0,1,-1])},
  S=>{S.plaza(6,6,{ck:1});S.bats(13,5,3);S.crumbles(4,2.0,2.3,{dv:[0,1,-1,0]})},
  S=>{S.plaza(6,6,{ck:1});S.hoppers(13,5,3);S.spikes(12,5,3)},
@@ -5631,8 +5631,17 @@ const WHT=[.96,.96,.92],BLK=[.07,.07,.09],GRY=[.55,.56,.55],DK=[.17,.17,.2];
 function accent(){return rgb3(THEME.acc)}
 /* un brazo o una pierna que cuelga de una articulación */
 function limb(par,x,y,z,len,rad,col,endCol,endK,endS){
-  const g=grp(par,x,y,z);if(len>.01)part(g,'cyl',col,0,-len/2,0,rad,len,rad,{out:.022});
-  const e=part(g,endK||'sph',endCol||col,0,-len,0,endS?endS[0]:rad*1.5,endS?endS[1]:rad*1.4,endS?endS[2]:rad*1.6,{out:.024});g.userData.end=e;return g}
+  const g=grp(par,x,y,z),eS=endS?endS[0]:rad*1.5,eT=endS?endS[1]:rad*1.4,eU=endS?endS[2]:rad*1.6;
+  if(len<.12){if(len>.01)part(g,'cyl',col,0,-len/2,0,rad,len,rad,{out:.022});
+    g.userData.end=part(g,endK||'sph',endCol||col,0,-len,0,eS,eT,eU,{out:.024});return g}
+  // dos tramos con codo o rodilla: muslo/brazo grueso, antebrazo/pantorrilla más fino, y mano o pie al final
+  const l1=len*.52,l2=len*.48;
+  part(g,'cyl',col,0,-l1/2,0,rad*1.12,l1,rad*1.12,{out:.022});
+  part(g,'sph',col,0,0,0,rad*1.12,rad*1.05,rad*1.12,{out:.02}); // hombro o cadera
+  const m=grp(g,0,-l1,0);g.userData.mid=m;
+  part(m,'sph',col,0,0,0,rad*.98,rad*.95,rad*.98,{out:.022}); // codo o rodilla
+  part(m,'cyl',col,0,-l2/2,0,rad*.86,l2,rad*.86,{out:.022});
+  const e=part(m,endK||'sph',endCol||col,0,-l2,0,eS,eT,eU,{out:.024});g.userData.end=e;return g}
 function buildHero(k){
   const A=accent(),root=new T3.Group(),rig=grp(root,0,0,0),H={k,root,rig,ex:{}};
   const W=WHT,B=BLK;
@@ -5644,8 +5653,8 @@ function buildHero(k){
     part(rig,'cyl',A,0,.5,0,.2,.08,.2,{out:.02});
     const tail=H.ex.tail=grp(rig,.05,.47,.2);part(tail,'box',A,.07,-.08,.12,.1,.34,.06,{out:.022,rx:.3});part(tail,'box',A,.16,-.2,.2,.09,.26,.05,{out:.02,rx:.3});
     part(rig,'sph',W,0,.33,0,.25,.22,.21);part(rig,'cyl',B,0,.27,0,.255,.025,.215,{out:false});
-    H.armL=limb(rig,-.3,.44,0,.2,.06,W,W);H.armR=limb(rig,.3,.44,0,.2,.06,W,W);
-    H.legL=limb(rig,-.12,.2,0,.16,.07,W,W,'sph',[.1,.07,.13]);H.legR=limb(rig,.12,.2,0,.16,.07,W,W,'sph',[.1,.07,.13]);
+    H.armL=limb(rig,-.3,.44,0,0.300,.06,W,W);H.armR=limb(rig,.3,.44,0,0.300,.06,W,W);
+    H.legL=limb(rig,-.12,0.35,0,0.31,.07,W,W,'sph',[.1,.07,.13]);H.legR=limb(rig,.12,0.35,0,0.31,.07,W,W,'sph',[.1,.07,.13]);
   }else if(k===2){ // Boo, fantasma
     H.float=1;
     part(rig,'sph',W,0,.5,0,.4,.46,.4);
@@ -5662,16 +5671,16 @@ function buildHero(k){
     for(const sd of[-1,1])part(head,'sph',B,sd*.105,.01,-.285,.075,.095,.05,{out:false});
     part(head,'cone4',B,0,-.07,-.3,.035,.07,.03,{out:false,rx:Math.PI,ry:.78});part(head,'box',B,0,-.15,-.27,.15,.02,.02,{out:false});
     part(rig,'sph',B,0,.34,0,.27,.26,.23);part(rig,'cyl',A,0,.17,0,.265,.03,.225,{out:false});
-    H.armL=limb(rig,-.3,.44,0,.2,.045,W,W);H.armR=limb(rig,.3,.44,0,.2,.045,W,W);
-    H.legL=limb(rig,-.12,.2,0,.17,.045,W,W,'sph',[.09,.06,.12]);H.legR=limb(rig,.12,.2,0,.17,.045,W,W,'sph',[.09,.06,.12]);
+    H.armL=limb(rig,-.3,.44,0,0.300,.045,W,W);H.armR=limb(rig,.3,.44,0,0.300,.045,W,W);
+    H.legL=limb(rig,-.12,0.35,0,0.32,.045,W,W,'sph',[.09,.06,.12]);H.legR=limb(rig,.12,0.35,0,0.32,.045,W,W,'sph',[.09,.06,.12]);
   }else if(k===4){ // Bolt, robot
     part(head,'box',W,0,0,0,.56,.46,.46);
     part(head,'box',B,0,-.01,-.235,.46,.22,.05,{out:false});for(const sd of[-1,1])part(head,'box',A,sd*.1,-.01,-.265,.075,.1,.02,{out:false});
     for(const sd of[-1,1])part(head,'cyl',B,sd*.3,0,0,.06,.14,.06,{out:.02,rz:Math.PI/2});
     part(head,'cyl',B,0,.3,0,.02,.18,.02,{out:.016});part(head,'sph',A,0,.42,0,.065,.065,.065,{out:.02});
     part(rig,'box',W,0,.36,0,.4,.34,.3);part(rig,'box',A,0,.38,-.155,.14,.1,.02,{out:false});
-    H.armL=limb(rig,-.3,.46,0,.2,.04,B,W);H.armR=limb(rig,.3,.46,0,.2,.04,B,W);
-    H.legL=limb(rig,-.12,.2,0,.17,.04,B,W,'box',[.12,.07,.16]);H.legR=limb(rig,.12,.2,0,.17,.04,B,W,'box',[.12,.07,.16]);
+    H.armL=limb(rig,-.3,.46,0,0.300,.04,B,W);H.armR=limb(rig,.3,.46,0,0.300,.04,B,W);
+    H.legL=limb(rig,-.12,0.35,0,0.32,.04,B,W,'box',[.12,.07,.16]);H.legR=limb(rig,.12,0.35,0,0.32,.04,B,W,'box',[.12,.07,.16]);
   }else if(k===5){ // Lana, oveja murciélago
     part(head,'sph',W,0,0,0,.33,.31,.32);
     for(const[x,y,z] of[[.22,.17,0],[-.22,.17,0],[0,.27,-.02],[.13,.25,.12],[-.13,.25,.12],[.27,-.02,.06],[-.27,-.02,.06]])part(head,'sph',W,x,y,z,.13,.13,.13,{out:.022});
@@ -5681,8 +5690,8 @@ function buildHero(k){
     part(wl,'box',B,-.26,.04,.04,.46,.3,.03,{out:.02,rz:.25});part(wl,'box',A,-.3,.02,.025,.3,.05,.02,{out:false,rz:.25});
     part(wr,'box',B,.26,.04,.04,.46,.3,.03,{out:.02,rz:-.25});part(wr,'box',A,.3,.02,.025,.3,.05,.02,{out:false,rz:-.25});
     part(rig,'cone',B,0,.3,.02,.3,.46,.3,{out:.024});part(rig,'sph',A,0,.46,-.2,.05,.05,.05,{out:.016});
-    H.armL=limb(rig,-.27,.44,0,.15,.05,W,W);H.armR=limb(rig,.27,.44,0,.15,.05,W,W);
-    H.legL=limb(rig,-.11,.18,0,.14,.06,W,B,'sph',[.095,.06,.12]);H.legR=limb(rig,.11,.18,0,.14,.06,W,B,'sph',[.095,.06,.12]);
+    H.armL=limb(rig,-.27,.44,0,0.225,.05,W,W);H.armR=limb(rig,.27,.44,0,0.225,.05,W,W);
+    H.legL=limb(rig,-.11,0.33,0,0.29,.06,W,B,'sph',[.095,.06,.12]);H.legR=limb(rig,.11,0.33,0,0.29,.06,W,B,'sph',[.095,.06,.12]);
   }else{ // Jack, calabaza
     part(head,'sph',W,0,0,0,.36,.31,.35);for(const sd of[-1,1])part(head,'sph',W,sd*.17,-.01,0,.2,.3,.3,{out:.022});
     part(head,'cyl',[.55,.78,.1],0,.34,0,.035,.12,.035,{out:.018});part(head,'cone',A,.07,.4,0,.06,.16,.025,{out:.018,rz:-.8});
@@ -5690,9 +5699,10 @@ function buildHero(k){
     part(head,'box',B,0,-.12,-.335,.17,.045,.025,{out:false});
     part(rig,'sph',DK,0,.34,0,.27,.25,.23);part(rig,'cyl',A,0,.51,0,.2,.07,.2,{out:.02});
     part(rig,'box',DK,.3,.26,.12,.12,.16,.1,{out:.02});
-    H.armL=limb(rig,-.3,.44,0,.2,.06,DK,W);H.armR=limb(rig,.3,.44,0,.2,.06,DK,W);
-    H.legL=limb(rig,-.12,.2,0,.16,.065,DK,W,'sph',[.1,.065,.13]);H.legR=limb(rig,.12,.2,0,.16,.065,DK,W,'sph',[.1,.065,.13]);
+    H.armL=limb(rig,-.3,.44,0,0.300,.06,DK,W);H.armR=limb(rig,.3,.44,0,0.300,.06,DK,W);
+    H.legL=limb(rig,-.12,0.35,0,0.31,.065,DK,W,'sph',[.1,.065,.13]);H.legR=limb(rig,.12,0.35,0,0.31,.065,DK,W,'sph',[.1,.065,.13]);
   }
+  if(k!==2)for(const c of rig.children)if(c!==H.legL&&c!==H.legR)c.position.y+=.15; // cuerpo más alto: piernas y brazos largos
   root.scale.setScalar(.95);
   H.ph=0;H.sq=0;H.yawV=0;H.lean=0;H.t=Math.random()*10;
   return H}
@@ -5716,15 +5726,26 @@ function animHero(H,st,dt){
   H.bank=(H.bank||0)+((-tn*.28*sp)-(H.bank||0))*Math.min(1,dt*8);rig.rotation.z=H.bank;
   rig.rotation.y=(!air&&!H.float?s*.2*sp:0); // los hombros giran al caminar
   const set=(g,x,z,y)=>{if(g){g.rotation.x=x;g.rotation.z=z||0;if(y!==undefined)g.position.y=g.userData.y0+y}};
+  // rodilla y codo (se doblan hacia atrás y hacia adelante) y el pie, que sigue a la pierna
+  const knee=(g,b)=>{if(g&&g.userData.mid){g.userData.mid.rotation.x=-b;const e=g.userData.end;if(e)e.rotation.x=Math.max(-.7,Math.min(.7,(b-g.rotation.x)*.45))}};
+  const elbow=(g,b)=>{if(g&&g.userData.mid){g.userData.mid.rotation.x=b;const e=g.userData.end;if(e)e.rotation.x=0}};
   for(const g of[H.legL,H.legR,H.armL,H.armR])if(g&&g.userData.y0===undefined)g.userData.y0=g.position.y;
+  const qs=Math.min(1,Math.max(0,H.sq));
   if(air){
     const up=st.vy>0;
-    set(H.legL,up?-1.0:.65,0,up?.05:0);set(H.legR,up?.55:-.85,0,up?0:.05); // subiendo: una pierna al frente y otra atrás; cayendo: se abren
+    set(H.legL,up?-1.0:.65,0,up?.05:0);set(H.legR,up?.55:-.85,0,up?0:.05);
+    knee(H.legL,up?1.25:.35);knee(H.legR,up?.9:.5);
     set(H.armL,up?-2.8:-1.5,H.float?.5:.7);set(H.armR,up?-2.8:-1.5,-(H.float?.5:.7));
+    elbow(H.armL,up?.25:.5);elbow(H.armR,up?.25:.5);
   }else{
-    const lift=k=>Math.max(0,k)*.09*sp; // la pierna que viene hacia adelante se levanta
-    set(H.legL,s*1.1*sw,0,lift(c));set(H.legR,-s*1.1*sw,0,lift(-c));
-    set(H.armL,-s*1.0*sw,sp>.05?.1:.06);set(H.armR,s*1.0*sw,sp>.05?-.1:-.06);
+    const lift=k=>Math.max(0,k)*.09*sp;
+    set(H.legL,s*1.0*sw,0,lift(c));set(H.legR,-s*1.0*sw,0,lift(-c));
+    // la pierna que viene hacia adelante dobla la rodilla; al apoyar se estira; al aterrizar se flexionan las dos
+    knee(H.legL,(Math.max(0,c)*1.05+.1)*sp+qs*1.3);knee(H.legR,(Math.max(0,-c)*1.05+.1)*sp+qs*1.3);
+    const ar=sp>.05?.1:.06;
+    set(H.armL,-s*.95*sw,ar);set(H.armR,s*.95*sw,-ar);
+    // los codos se doblan más cuando el brazo va hacia adelante, y quietos quedan un poco flexionados
+    elbow(H.armL,.14+sp*(.35+Math.max(0,-s)*.7));elbow(H.armR,.14+sp*(.35+Math.max(0,s)*.7));
   }
   if(H.ex.tail)H.ex.tail.rotation.x=.25+Math.sin(H.t*7)*.12+sp*.6+(air?.35:0);
   if(H.ex.wl){const f=Math.sin(H.t*(air?14:5))*(air?.55:.12);H.ex.wl.rotation.y=-.3-f;H.ex.wr.rotation.y=.3+f}
