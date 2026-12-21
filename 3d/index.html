@@ -5722,7 +5722,7 @@ function shadowFollow(x,y,z){
 /* a todo lo que se ve en el mundo se le activan las sombras (los bordes negros y lo transparente no hacen sombra) */
 function shadowFlags(root,cast){
   if(!GFX.sh)return;
-  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const m=o.material;if(!m||m.transparent||m.type==='MeshBasicMaterial'||m.type==='ShaderMaterial')return;o.receiveShadow=true;o.castShadow=cast!==false})}
+  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const m=o.material;if(!m||m.transparent||m.type==='MeshBasicMaterial'||m.type==='ShaderMaterial')return;o.receiveShadow=!o.userData.noRecv;o.castShadow=cast!==false})}
 /* mismo tamaño que el lienzo 2D, pero con un tope de píxeles para que el celular no se arrastre */
 function sizeGL(){
   if(!GL)return;
@@ -5963,86 +5963,232 @@ function mkFlame(w){
   gl.scale.set(w*3,w*3,1);gl.position.y=.15;g.add(gl);g.userData.gl=gl;return g}
 function rbMesh(w,h,d,col,b,o){const B=new Batch();B.rbox(-w/2,-h/2,-d/2,w/2,h/2,d/2,col,col,col,Object.assign({b:b,bb:b,tj:0},o||{}));const m=B.build(MAT.clay);m.geometry.userData.own=true;return m}
 
-/* ---------- Personajes: tus dibujos, uno por cuadro, siempre mirando a la cámara ---------- */
+/* ---------- Personajes: modelos 3D de arcilla (cabeza, cuerpo, brazos y piernas con codos y rodillas) ---------- */
 const CH_IDS=['yuki','ghost','bones','bolt','lana','jack'];
-const CH_COLS=5,CH_ROWS=2,CHS=1.7; // el atlas de cada personaje: 5 columnas × 2 filas; CHS = tamaño del dibujo en el mundo
-const CHIMG={},CHIMGB={},CHTX={},CHVOL={},CHVTX={};
-function loadSprites(done){let n=CH_IDS.length*6;const fin=()=>{if(--n===0)done&&done()};
-  for(const id of CH_IDS){const im=new Image();im.onload=fin;im.onerror=fin;im.src='chars/'+id+'.webp';CHIMG[id]=im;
-    const bm=new Image();bm.onload=fin;bm.onerror=fin;bm.src='chars/'+id+'_b.webp';CHIMGB[id]=bm;
-    for(const sf of['_n','_h','_b_n','_b_h']){const vi=new Image();vi.onload=fin;vi.onerror=fin;vi.src='chars/'+id+sf+'.webp';CHVOL[id+sf]=vi}}}
-/* el dibujo (de frente o de espalda) ya pintado con el color del juego elegido */
-function chSrc(k,back){const id=CH_IDS[k-1],im=(back?CHIMGB:CHIMG)[id];return im&&im.naturalWidth?heroImg(id+(back?'b':''),im):im}
-function chTex(k,back){const key=CH_IDS[k-1]+(back?'b':'')+'|'+thId;let t=CHTX[key];
-  if(!t){t=new T3.Texture(chSrc(k,back));t.generateMipmaps=true;t.minFilter=T3.LinearMipmapLinearFilter;t.magFilter=T3.LinearFilter;t.anisotropy=4;t.needsUpdate=true;CHTX[key]=t}
-  return t}
-/* relieve del dibujo (normales y altura, hechos aparte): la luz lo hace verse de arcilla inflada y no de cartón */
-function chVol(k,back,kind){const id=CH_IDS[k-1],key=id+(back?'_b':'')+'_'+kind;let t=CHVTX[key];
-  if(!t){const im=CHVOL[key.replace('_'+kind,'_'+kind)];if(!im||!im.naturalWidth)return null;t=new T3.Texture(im);t.generateMipmaps=false;t.minFilter=T3.LinearFilter;t.magFilter=T3.LinearFilter;t.needsUpdate=true;CHVTX[key]=t}return t}
-function heroMaps(H){const k=H.k,b=H.back,m=H.spr.material,t=chTex(k,b);m.map=t;m.emissiveMap=t;m.normalMap=chVol(k,b,'n');m.displacementMap=m.isMeshStandardMaterial?chVol(k,b,'h'):null;m.needsUpdate=true}
-function setFrame(H,col,row,flip,back){
-  const key=col+row*8+(flip?64:0)+(back?128:0);if(H.fr===key)return;H.fr=key;
-  if(!!H.back!==!!back){H.back=!!back;heroMaps(H)}
-  const cols=back?4:CH_COLS,u0=col/cols,u1=(col+1)/cols,v1=1-row/CH_ROWS,v0=1-(row+1)/CH_ROWS,uL=flip?u1:u0,uR=flip?u0:u1,uv=H.spr.geometry.attributes.uv;
-  const g=H.spr.geometry.userData.g;for(let i=0;i<uv.count;i++)uv.setXY(i,uL+(uR-uL)*g[i*2],v0+(v1-v0)*g[i*2+1]);uv.needsUpdate=true}
+const CH_COLS=5,CH_ROWS=2; // el dibujo de cada personaje (5 columnas × 2 filas) solo se usa en las miniaturas 2D de los menús
+const CHIMG={};
+function loadSprites(done){let n=CH_IDS.length;const fin=()=>{if(--n===0)done&&done()};
+  for(const id of CH_IDS){const im=new Image();im.onload=fin;im.onerror=fin;im.src='chars/'+id+'.webp';CHIMG[id]=im}}
+/* el dibujo ya pintado con el color del juego elegido */
+function chSrc(k,back){const id=CH_IDS[k-1],im=CHIMG[id];return im&&im.naturalWidth?heroImg(id,im):im}
 let CSTX=null;function csTex(){if(CSTX)return CSTX;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(0,0,0,.75)');g.addColorStop(.55,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);CSTX=new T3.CanvasTexture(c);return CSTX}
+
+/* --- piezas del cuerpo --- */
+function ghostGeo(n){const pts=[new T3.Vector2(.001,.3)];for(let i=0;i<=26;i++){const y=.3+.84*i/26;const r=y>.8?.3*Math.sqrt(Math.max(0,1-Math.pow((y-.8)/.34,2))):.3+.04*((.8-y)/.5);pts.push(new T3.Vector2(Math.max(.001,r),y))}return new T3.LatheGeometry(pts,n)}
+const HG={},HSEG=[[12,9],[20,14],[32,22]];
+function hgeo(k,a,b,c){const key=GFX.seg+k+(a===undefined?'':a)+','+(b===undefined?'':b)+','+(c===undefined?'':c);let g=HG[key];if(g)return g;
+  const S=HSEG[GFX.seg];
+  g=k==='s'?new T3.SphereGeometry(1,S[0],S[1]):k==='cap'?new T3.CapsuleGeometry(a,b,GFX.seg+2,S[0]):k==='t'?new T3.TorusGeometry(a,b,GFX.seg*2+5,S[0]*2,c||Math.PI*2):
+    k==='cy'?new T3.CylinderGeometry(a===undefined?1:a,b===undefined?1:b,1,S[0]):k==='hl'?new T3.SphereGeometry(1,S[0],S[1],0,Math.PI*2,Math.PI/2,Math.PI/2):k==='ghost'?ghostGeo(S[0]*2):k==='cone'?new T3.ConeGeometry(1,1,GFX.seg*2+5):k==='box'?new T3.BoxGeometry(1,1,1):new T3.SphereGeometry(1,8,6);
+  return HG[key]=g}
+function mk(par,g,col,x,y,z,sx,sy,sz,o){o=o||{};const m=new T3.Mesh(g,o.mat||toonMat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+  if(o.rx||o.ry||o.rz)m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.userData.noRecv=1;par.add(m);return m}
+const hsp=(par,col,rx,ry,rz,x,y,z,o)=>mk(par,hgeo('s'),col,x,y,z,rx,ry,rz,o);                       // bolita o huevo
+const hring=(par,col,R,tube,x,y,z,sx,sz)=>mk(par,hgeo('t',R,tube),col,x,y,z,sx||1,sz||1,1,{rx:Math.PI/2}); // aro horizontal
+const harc=(par,col,R,tube,x,y,z,rz)=>mk(par,hgeo('t',R,tube,Math.PI),col,x,y,z,1,1,1,{rz:rz||0});           // arco de frente (∩; rz=π lo vuelve ∪)
+const hcy=(par,col,r,h,x,y,z,o,r2)=>mk(par,r2===undefined?hgeo('cy'):hgeo('cy',r,r2),col,x,y,z,r2===undefined?r:1,h,r2===undefined?r:1,o);
+const hbox=(par,col,w,h,d,x,y,z,b,o)=>{const m=rbMesh(w,h,d,col,b===undefined?Math.min(w,h,d)*.35:b);m.material=(o&&o.mat)||toonMat(col);m.position.set(x,y,z);if(o&&(o.rx||o.ry||o.rz))m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.userData.noRecv=1;par.add(m);return m};
+const _UP=new T3.Vector3(0,1,0),_DV=new T3.Vector3();
+function spk(par,col,bx,by,bz,dx,dy,dz,r){const L=Math.hypot(dx,dy,dz);const m=mk(par,hgeo('cone'),col,bx+dx/2,by+dy/2,bz+dz/2,r,L,r);_DV.set(dx,dy,dz).normalize();m.quaternion.setFromUnitVectors(_UP,_DV);return m}
+/* cáscara abierta por delante (capucha, capa): por fuera un color y por dentro otro */
+function shell(par,geo,cOut,cIn,x,y,z,s){
+  const mo=new T3.MeshStandardMaterial({color:new T3.Color(cOut[0],cOut[1],cOut[2]),roughness:.8,metalness:0,side:T3.DoubleSide}),mi=new T3.MeshStandardMaterial({color:new T3.Color(cIn[0],cIn[1],cIn[2]),roughness:.8,metalness:0,side:T3.BackSide});
+  const g=grp(par,x,y,z);const a=new T3.Mesh(geo,mo),b=new T3.Mesh(geo,mi);a.scale.setScalar(s);b.scale.setScalar(s*.985);a.userData.noRecv=b.userData.noRecv=1;g.add(a);g.add(b);return g}
+/* brazo o pierna con codo o rodilla: g (hombro/cadera), k (codo/rodilla), e (mano/pie) */
+function limb(par,x,y,z,o){
+  const g=grp(par,x,y,z),r=o.r,l1=o.l1,l2=o.l2;
+  mk(g,hgeo('cap',r,Math.max(.001,l1-r*.5)),o.c1,0,-l1/2,0,1,1,1);
+  const k=grp(g,0,-l1,0);hsp(k,o.c1,r*1.02,r*1.02,r*1.02,0,0,0);
+  mk(k,hgeo('cap',r*.92,Math.max(.001,l2-r*.5)),o.c2||o.c1,0,-l2/2,0,1,1,1);
+  const e=grp(k,0,-l2,0);return{g,k,e}}
+function shoe(e,w,c,sole,acc,lace){ // zapato: se ve más largo hacia adelante (−z)
+  hsp(e,c,w,w*.68,w*1.5,0,w*.1,-w*.55);hsp(e,sole,w*1.03,w*.3,w*1.56,0,-w*.28,-w*.55);
+  if(lace)for(let i=0;i<3;i++)hbox(e,acc,w*1.05,w*.09,w*.13,0,w*.62,-w*(.25+i*.34),w*.04);
+  else if(acc)hsp(e,acc,w*.5,w*.18,w*.5,0,w*.62,-w*.28)}
+const A_=()=>accent(),AD_=a=>[a[0]*.62,a[1]*.62,a[2]*.62];
+function eyeOval(par,x,y,z,rx,ry,rz,hl){hsp(par,BLK,rx,ry,rz,x,y,z);if(hl!==0)hsp(par,WHT,rx*.42,ry*.34,rz*.5,x+rx*.3,y+ry*.36,z-rz*.85)}
+const hmouth=(par,col,rx,ry,rz,x,y,z)=>mk(par,hgeo('hl'),col,x,y,z,rx,ry,rz); // boca abierta (media bolita)
+
+/* --- cada personaje --- */
 function buildHero(k){
-  const root=new T3.Group(),piv=grp(root,0,0,0),H={k,root,piv,t:0,ph:0,fr:-1,face:1,jb:0,back:false,away:false,idleT:0,turnT:0};
-  piv.rotation.order='YXZ';
-  const geo=new T3.PlaneGeometry(CHS,CHS,GFX.seg>=1?40:1,GFX.seg>=1?40:1);geo.userData.own=true;geo.userData.g=Float32Array.from(geo.attributes.uv.array);
-  const t0=chTex(k,false),lo=GFX.seg<1,opt={map:t0,emissive:new T3.Color(.5,.5,.5),emissiveMap:t0,normalMap:chVol(k,false,'n'),normalScale:new T3.Vector2(1.15,1.15),transparent:true,depthWrite:false,fog:false,alphaTest:.004,side:T3.DoubleSide};
-  if(!lo){opt.displacementMap=chVol(k,false,'h');opt.displacementScale=.2;opt.displacementBias=0;opt.roughness=.78;opt.metalness=0}
-  const mat=lo?new T3.MeshLambertMaterial(opt):new T3.MeshStandardMaterial(opt);
-  const spr=H.spr=new T3.Mesh(geo,mat);spr.position.y=CHS*.4375;spr.renderOrder=5;piv.add(spr);
-  // una figura invisible que solo hace sombra (el dibujo es plano y no la haría)
-  const px=new T3.Mesh(geoOf('sph'),new T3.MeshBasicMaterial({colorWrite:false,depthWrite:false}));px.scale.set(.34,.58,.27);px.position.y=.6;px.castShadow=true;px.userData.shadowOnly=1;root.add(px);H.px=px;
-  const cs=H.cs=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:csTex(),transparent:true,depthWrite:false,fog:false,opacity:.5}));cs.rotation.x=-Math.PI/2;cs.position.y=.03;cs.scale.set(.85,.85,1);cs.renderOrder=2;root.add(cs);
-  setFrame(H,4,0,false,false);return H}
-/* de espalda: cuál de los 8 cuadros es el de estar parado */
-const BIDLE=[4,0,4,4,4,4];
-/* st: sp (0 a 1 velocidad), on (en el suelo), vy, sq (aplastado al aterrizar), yaw (hacia dónde mira en el mundo) */
-function animHero(H,st,dt){
-  H.t+=dt;const sp=st.sp||0,piv=H.piv,rp=H.root.position,cam=GL.cam.position;
-  const dx=cam.x-rp.x,dz=cam.z-rp.z,L=Math.hypot(dx,dz)||1;
-    const vdx=-dx/L,vdz=-dz/L,rx=-vdz,rz=vdx,yw=st.yaw||0,fx=-Math.sin(yw),fz=-Math.cos(yw);
-  const fr=fx*rx+fz*rz,ff=fx*vdx+fz*vdz; // fr: de lado (derecha +) · ff: se aleja (+) o viene hacia la cámara (-)
-  if(Math.abs(fr)>.28){const nf=fr>0?1:-1;if(nf!==H.face){H.face=nf;H.turnT=.24}}
-  H.turnT=Math.max(0,H.turnT-dt);const tu=1-H.turnT/.24;if(H.df===undefined)H.df=H.face;if(H.turnT<=0||tu>=.5)H.df=H.face;
-  if(ff>.55)H.away=true;else if(ff<.25)H.away=false;
-  const away=H.away&&Math.abs(fr)<.9;
-  const jack=H.k===6,flip=H.df<0,sq=Math.min(.3,st.sq||0);
-  let col=4,row=0,sx=1,sy=1,lean=0,by=0,tz=0,back=false,bi=0;
-  if(!st.on){ // en el aire
-    H.jb+=dt;H.idleT=0;const vy=st.vy||0,s=Math.min(.13,Math.abs(vy)/150);
-    if(away){back=true;bi=vy>2.5?1:5;col=bi&3;row=bi>>2;lean=Math.sin(H.jb*9)*.03}
-    else{if(!jack){if(vy>2.5){col=1;row=1}else{col=2;row=1}}
-      lean=-H.face*.05;if(jack)tz=-H.face*.1*Math.sin(H.t*7)}
-    sx=1-s*.5;sy=1+s;
-  }else if(sq>.05){ // aterriza: se agacha
-    H.idleT=0;if(away){back=true;bi=BIDLE[H.k-1];col=bi&3;row=bi>>2}else if(!jack){col=3;row=1}sx=1+sq*.9;sy=1-sq*1.1;
-  }else if(sp<.12){ // quieto: respira, y de vez en cuando se mueve (mira, se bambolea)
-    H.ph=0;H.idleT+=dt;if(away){back=true;bi=BIDLE[H.k-1];col=bi&3;row=bi>>2}
-    sy=1+Math.sin(H.t*2.4)*.014;sx=1-Math.sin(H.t*2.4)*.007;
-    if(H.idleT>4.5){const u=H.idleT-4.5,env=Math.sin(Math.min(1,u/1.2)*Math.PI);tz=Math.sin(u*11)*.085*env;sy+=env*.03*Math.abs(Math.sin(u*11));if(u>1.2)H.idleT=H.k*.3} // cada tanto se bambolea
-  }else{ // corre
-    H.idleT=0;H.ph+=dt*(5.5+sp*6.5);
-    const toward=ff<-.5&&Math.abs(fr)<.8;
-    if(away){back=true;bi=Math.floor(H.ph*1.7)&7;col=bi&3;row=bi>>2;by=Math.abs(Math.sin(H.ph*1.7*Math.PI/4*2))*.05*sp;tz=Math.sin(H.ph*1.7*Math.PI/4)*.045*sp}
-    else if(toward||jack){col=4;row=0;tz=Math.sin(H.ph*Math.PI)*.07*(jack?1.3:1);by=Math.abs(Math.sin(H.ph*Math.PI))*(jack?.13:.05);lean=0}
-    else{col=Math.floor(H.ph)&3;row=0;by=Math.abs(Math.sin(H.ph*Math.PI))*.045*sp;lean=-H.face*.1*sp}
-    sy=1+Math.sin(H.ph*Math.PI*2)*.02*sp;
+  const root=new T3.Group(),piv=grp(root,0,0,0),bd=grp(piv,0,0,0),A=A_(),AD=AD_(A),H={k,root,piv,bd,t:0,ph:0,idleT:0,ex:{},c:{},tg:{},float:k===2?1:0};
+  const hd=H.hd=grp(bd,0,.99,0),tor=H.tor=grp(bd,0,.64,0);
+  const LEG={r:.062,l1:.2,l2:.2,c1:BLK,c2:BLK},ARM={r:.052,l1:.13,l2:.12,c1:WHT,c2:WHT};
+  let hx=.105,sx=.205,sy=.1; // separación de piernas, de brazos, altura de hombros sobre el centro del torso
+  const hands=(a,c,r)=>hsp(a.e,c,r,r,r,0,-.02,0);
+  if(k===1){ // Yuki, el ninja
+    hsp(hd,WHT,.27,.255,.26,0,0,0);
+    hsp(hd,BLK,.225,.1,.19,0,-.125,-.05);                                   // máscara negra
+    for(const s of[-1,1])eyeOval(hd,s*.088,.055,-.232,.04,.062,.03);
+    const HW=[.97,.97,.94];
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2,sa=Math.sin(a),ca=Math.cos(a),back=Math.max(0,ca);
+      spk(hd,HW,sa*.19,.14,ca*.19,sa*.16,.14+back*.1,ca*.15+back*.17,.095)}
+    for(let i=-1;i<=1;i++)spk(hd,HW,i*.1,.2,-.15,i*.08,-.0,-.14,.08);
+    spk(hd,HW,0,.22,.0,0,.25,.06,.11);spk(hd,HW,-.08,.2,.07,-.07,.18,.14,.09);spk(hd,HW,.08,.2,.07,.07,.18,.14,.09);
+    hsp(tor,WHT,.185,.2,.16,0,0,0);hsp(tor,BLK,.19,.12,.16,0,-.17,0);          // camisa blanca, cadera negra
+    hbox(tor,BLK,.05,.4,.02,0,.02,-.16,.01,{rz:.62});                          // tira cruzada
+    hbox(tor,A,.07,.07,.025,.06,.0,-.17,.02);hbox(tor,BLK,.035,.035,.03,.06,.0,-.178,.01);
+    hring(bd,A,.145,.05,0,.775,.0,1,.95);                                      // bufanda
+    const sc=H.ex.sc=grp(bd,0,.78,.15);let p=sc;H.ex.scs=[];for(let i=0;i<3;i++){const g=grp(p,0,i?-.15:0,0);hbox(g,A,.15-i*.02,.17,.035,0,-.075,0,.014);H.ex.scs.push(g);p=g}
+    ARM.hand=BLK;Object.assign(LEG,{c2:WHT});
+    H.legC={st:true};
+  }else if(k===2){ // fantasma
+    hd.position.y=.86;
+    const sk=grp(bd,0,0,0);H.ex.sk=sk;mk(sk,hgeo('ghost'),WHT,0,0,0,1,1,.93);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=.285;const m=hsp(sk,WHT,.115,.13,.115,Math.sin(a)*r,.33+(i%2)*.025,Math.cos(a)*r*.93);m.userData.ph=i}
+    for(const s of[-1,1]){eyeOval(hd,s*.1,.09,-.245,.043,.072,.03);hsp(hd,A,.038,.02,.012,s*.19,-.03,-.226,{ry:s*.55})}
+    hmouth(hd,BLK,.08,.075,.03,0,-.01,-.272);hmouth(hd,A,.05,.04,.02,0,-.062,-.28);
+    sx=.31;sy=-.05;Object.assign(ARM,{r:.05,l1:.001,l2:.001,c1:WHT,c2:WHT});
+    Object.assign(LEG,{r:.034,l1:.15,l2:.12,c1:BLK,c2:BLK});H.legC={ghost:true};
+  }else if(k===3){ // Bones, el esqueleto con capucha
+    hsp(hd,WHT,.24,.225,.225,0,.01,0);hsp(hd,WHT,.17,.1,.15,0,-.17,-.035);
+    for(let i=-2;i<=2;i++)hbox(hd,BLK,.014,.06,.02,i*.036,-.205,-.178,.004);
+    for(const s of[-1,1])harc(hd,BLK,.045,.017,s*.092,.015,-.205);
+    hsp(hd,BLK,.02,.026,.012,0,-.04,-.215);
+    const hood=shell(hd,new T3.SphereGeometry(1,GFX.seg>=1?24:14,16,Math.PI*1.5+.95,Math.PI*2-1.9),BLK,A,0,.03,.05,.31);hood.scale.set(1,1.02,1.1);
+    spk(hd,BLK,0,.2,.2,0,.12,.16,.16);mk(hd,hgeo('t',.235,.02),A,0,.01,-.12,1,1.05,.9);
+    hsp(tor,BLK,.2,.21,.17,0,0,0);hsp(tor,BLK,.2,.12,.16,0,-.17,0);
+    hbox(tor,DK,.21,.095,.02,0,-.06,-.168,.01);hbox(tor,BLK,.15,.03,.024,0,-.025,-.172,.01);
+    for(const s of[-1,1]){hcy(tor,WHT,.012,.1,s*.05,.12,-.175);hsp(tor,WHT,.02,.02,.02,s*.05,.065,-.175)}
+    Object.assign(ARM,{r:.058,c1:BLK,c2:BLK});ARM.cuff=A;ARM.hand=BLK;
+    Object.assign(LEG,{r:.04,c1:BLK,c2:WHT});H.legC={bones:true};
+  }else if(k===4){ // Bolt, el robot
+    const hb=hbox(hd,WHT,.47,.4,.4,0,0,0,.13);
+    hbox(hd,BLK,.36,.27,.05,0,.0,-.195,.07);
+    for(const s of[-1,1]){hsp(hd,A,.047,.052,.02,s*.085,.025,-.222);hcy(hd,WHT,.085,.065,s*.255,0,0,{rz:Math.PI/2});hring(hd,A,.085,.014,s*.29,0,0,1,1).rotation.set(0,Math.PI/2,0)}
+    harc(hd,A,.05,.012,0,-.02,-.222,Math.PI);
+    const an=H.ex.ant=grp(hd,0,.19,.0);hcy(an,BLK,.012,.14,0,.07,0);hsp(an,A,.04,.04,.04,0,.16,0);
+    hbox(tor,WHT,.33,.3,.28,0,.0,0,.1);hcy(tor,BLK,.06,.02,0,.05,-.14,{rx:Math.PI/2});hcy(tor,A,.043,.026,0,.05,-.145,{rx:Math.PI/2});
+    for(let i=-1;i<=1;i++)hbox(tor,BLK,.012,.045,.02,i*.032,-.04,-.14,.004);
+    hsp(bd,BLK,.14,.06,.12,0,.44,0);
+    sx=.215;sy=.06;Object.assign(ARM,{r:.05,l1:.12,l2:.11,c1:WHT,c2:WHT});ARM.hand=WHT;ARM.hr=.075;ARM.band=BLK;
+    Object.assign(LEG,{r:.045,l1:.19,l2:.19,c1:GRY,c2:GRY});H.legC={coil:true};hx=.1;
+  }else if(k===5){ // Lana, oveja-murciélago
+    hsp(hd,WHT,.235,.225,.215,0,0,.0);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2;for(const z of[-.03,.1]){hsp(hd,WHT,.105,.105,.1,Math.cos(a)*.2,Math.sin(a)*.185,z)}}
+    for(let i=0;i<5;i++){const a=(i-2)*.55;hsp(hd,WHT,.075,.075,.065,Math.sin(a)*.11,.15+Math.cos(a)*.04,-.13)}
+    for(const s of[-1,1]){eyeOval(hd,s*.075,.03,-.2,.034,.058,.026);hsp(hd,A,.035,.022,.012,s*.14,-.035,-.18,{ry:s*.6});
+      const ear=grp(hd,s*.16,.2,.02);ear.rotation.z=-s*.28;H.ex['ear'+s]=ear;
+      mk(ear,hgeo('cone'),BLK,0,.18,0,.14,.38,.045);mk(ear,hgeo('cone'),A,0,.15,-.035,.095,.27,.02)}
+    hmouth(hd,BLK,.05,.05,.025,0,-.045,-.2);hmouth(hd,A,.03,.028,.015,0,-.075,-.205);
+    hsp(tor,WHT,.17,.18,.15,0,.0,0);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;hsp(tor,WHT,.09,.09,.08,Math.cos(a)*.1,-.04+Math.sin(a)*.1,-.09)}
+    const cape=H.ex.cape=grp(bd,0,.75,.0);
+    shell(cape,new T3.CylinderGeometry(.16,.3,.52,GFX.seg>=1?24:14,1,true,Math.PI+1.05,Math.PI*2-2.1),BLK,A,0,-.25,0,1);
+    hring(bd,A,.085,.018,0,.72,-.145,1,1).rotation.set(0,0,0);
+    const wsh=new T3.Shape();[[0,.02],[.14,.22],[.3,.3],[.5,.24],[.44,.1],[.47,-.05],[.35,-.02],[.32,-.19],[.21,-.08],[.13,-.22],[.05,-.07]].forEach((p,i)=>i?wsh.lineTo(p[0],p[1]):wsh.moveTo(p[0],p[1]));
+    const wg=new T3.ShapeGeometry(wsh);
+    for(const s of[-1,1]){const w=grp(bd,s*.1,.76,.14),f=grp(w,0,0,0);f.scale.x=s;
+      const m1=new T3.Mesh(wg,new T3.MeshStandardMaterial({color:new T3.Color(BLK[0],BLK[1],BLK[2]),roughness:.8,side:T3.DoubleSide})),m2=new T3.Mesh(wg,new T3.MeshStandardMaterial({color:new T3.Color(A[0],A[1],A[2]),roughness:.8,side:T3.DoubleSide}));
+      m2.scale.setScalar(.82);m2.position.set(.02,-.01,.006);m1.userData.noRecv=m2.userData.noRecv=1;f.add(m1);f.add(m2);H.ex['w'+s]=w;w.userData.s=s}
+    Object.assign(ARM,{r:.048,c1:BLK,c2:BLK,l1:.1,l2:.09});ARM.hand=BLK;ARM.hid=true;
+    Object.assign(LEG,{r:.058,c1:BLK,c2:BLK});H.legC={paw:true};
+  }else{ // Jack, el de calabaza
+    hsp(hd,WHT,.2,.225,.2,0,0,0);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2,sa=Math.sin(a),ca=Math.cos(a);hsp(hd,[.95-(i%2)*.025,.95-(i%2)*.025,.92],.14,.235,.145,sa*.15,0,ca*.15)}
+    hsp(hd,WHT,.16,.08,.16,0,.18,0);
+    const st=H.ex.st=grp(hd,0,.2,0);hcy(st,[.33,.26,.2],.035,.1,0,.05,0,null,.05);const st2=grp(st,.0,.1,0);st2.rotation.z=-.5;hcy(st2,[.33,.26,.2],.03,.1,0,.05,0,null,.04);
+    const lf=H.ex.leaf=grp(st2,0,.1,0);hsp(lf,A,.11,.016,.055,.1,0,0,{rz:.25});
+    for(const s of[-1,1])eyeOval(hd,s*.09,.04,-.285,.043,.065,.03);
+    hmouth(hd,BLK,.105,.085,.03,0,-.055,-.268);hmouth(hd,A,.06,.04,.02,0,-.1,-.275);
+    hring(bd,A,.15,.05,0,.77,0,1,.95);
+    hsp(tor,WHT,.185,.2,.16,0,0,0);hsp(tor,WHT,.19,.12,.16,0,-.17,0);
+    for(let i=-2;i<=2;i++){const t=i*.075,R=.188*Math.sqrt(1-Math.pow(t/.2,2));hring(tor,BLK,R,.018,0,t,0,1,.86)}
+    const bp=hbox(bd,A,.2,.24,.1,0,.63,.18,.04);hcy(bp,AD,.05,.22,0,.15,0,{rz:Math.PI/2});hbox(bp,BLK,.2,.02,.02,0,.0,-.055,.005);
+    hbox(bd,WHT,.07,.08,.04,.21,.5,-.04,.015);
+    Object.assign(ARM,{c1:WHT,c2:WHT});ARM.hand=BLK;ARM.band=BLK;
+    Object.assign(LEG,{c1:WHT,c2:WHT});LEG.band=BLK;H.legC={boot:true};
   }
-  // al girar, el dibujo da la vuelta como una moneda (se hace delgado y cambia de lado a la mitad)
-  if(H.turnT>0){const w=Math.abs(1-2*tu);sx*=.84+.16*w;sy*=1+.05*(1-w);lean+=H.face*.06*Math.sin(tu*Math.PI)}
-  // gira un poco hacia donde camina (se ve de tres cuartos y no plano), con suavidad
-  {let tw=0;if(sp>.12&&!away&&Math.abs(fr)>.15){tw=Math.atan2(H.face*ff,H.face*fr);tw=Math.max(-.5,Math.min(.5,tw))*Math.min(1,sp*2)}
-   else if(sp>.12&&away)tw=fr*.35;
-   if(!st.on)tw*=.6;H.tw=(H.tw||0)+(tw-(H.tw||0))*Math.min(1,dt*9)}
-  piv.rotation.y=Math.atan2(dx,dz)-H.root.rotation.y+H.tw;
-  {const vk=back?2:(col===4&&row===0)||(row===1&&col===4)?1:0;if(H.vk!==undefined&&vk!==H.vk)H.vkT=.14;H.vk=vk;H.vkT=Math.max(0,(H.vkT||0)-dt);if(H.vkT>0){const w=1-Math.sin((1-H.vkT/.14)*Math.PI);sx*=.9+.1*w;sy*=1+.04*(1-w)}}
-  setFrame(H,col,row,flip&&!back,back);
-  piv.position.y=by;piv.scale.set(sx,sy,1);piv.rotation.z=lean+tz;
-  H.cs.scale.set(.85*(1-by*1.4),.85*(1-by*1.4),1);H.cs.material.opacity=st.on?.5:0;H.px.position.y=.6*sy;H.px.scale.set(.34*sx,.58*sy,.27)}
+  // piernas y pies
+  const hipY=H.hipY=LEG.l1+LEG.l2+.052,lc=H.legC,mkLeg=s=>{
+    const l=limb(bd,s*hx,hipY,0,LEG);
+    if(lc.coil){for(const seg of[l.g,l.k]){const ln=seg===l.g?LEG.l1:LEG.l2;for(let i=0;i<4;i++)hring(seg,i%2?BLK:GRY,.052,.02,0,-ln*(.12+i*.24),0)}
+      hcy(l.e,BLK,.04,.05,0,.02,0);shoe(l.e,.085,WHT,WHT,A);hsp(l.e,A,.085,.015,.05,0,.01,-.15)}
+    else if(lc.st){hring(l.k,BLK,.058,.016,0,-.07,0);hring(l.k,BLK,.058,.016,0,-.115,0);hring(l.k,BLK,.058,.016,0,-.16,0);shoe(l.e,.092,WHT,BLK)}
+    else if(lc.ghost){shoe(l.e,.07,WHT,BLK,A,true)}
+    else if(lc.bones){shoe(l.e,.08,WHT,BLK,A,true);for(let i=0;i<2;i++)hring(l.k,WHT,.047,.012,0,-.05-i*.06,0)}
+    else if(lc.paw){hsp(l.e,BLK,.09,.065,.12,0,.03,-.05)}
+    else if(lc.boot){for(let i=0;i<4;i++){hring(l.g,BLK,.066,.016,0,-.04-i*.04,0);hring(l.k,BLK,.062,.016,0,-.03-i*.045,0)}shoe(l.e,.09,WHT,BLK,A);hring(l.k,BLK,.07,.018,0,-.15,0)}
+    return l};
+  H.lL=mkLeg(-1);H.lR=mkLeg(1);
+  if(k===3){hsp(bd,BLK,.2,.14,.17,0,.47,0);for(const s of[-1,1])hsp(bd,BLK,.1,.11,.1,s*hx,.4,0)}else if(k!==4&&k!==2)hsp(bd,k===1||k===5?BLK:WHT,.17,.1,.14,0,.47,0);
+  // brazos
+  const mkArm=s=>{if(k===2){const g=grp(tor,s*sx,sy,0);hsp(g,WHT,.07,.1,.065,0,-.06,0);return{g,k:grp(g,0,0,0),e:grp(g,0,0,0)}}
+    const a=limb(tor,s*sx,sy,0,ARM);
+    if(ARM.hid){hsp(a.e,ARM.hand,.065,.065,.065,0,-.02,0)}
+    else{hands(a,ARM.hand||WHT,ARM.hr||.07);
+      if(ARM.cuff)hring(a.k,ARM.cuff,.065,.026,0,-.095,0);
+      if(ARM.band){hring(a.k,ARM.band,ARM.r*1.0,.015,0,-.05,0);hring(a.k,ARM.band,ARM.r*1.0,.015,0,-.09,0);if(k===4)hring(a.k,ARM.band,.05,.014,0,-.1,0)}
+      if(k===4)hsp(a.g,BLK,.058,.058,.058,0,0,0)}
+    a.g.rotation.z=s*.12;return a};
+  H.aL=mkArm(-1);H.aR=mkArm(1);
+  // sombra de contacto en el piso
+  const cs=H.cs=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:csTex(),transparent:true,depthWrite:false,fog:false,opacity:.5}));cs.rotation.x=-Math.PI/2;cs.position.y=.03;cs.scale.set(.85,.85,1);cs.renderOrder=2;root.add(cs);
+  H.L=LEG.l1+LEG.l2;
+  return H}
+
+/* --- movimiento: caminar con piernas y brazos, saltar, aterrizar, estar quieto, girar con todo el cuerpo --- */
+/* st: sp (0 a 1 velocidad), on (en el suelo), vy, sq (aplastado al aterrizar); hacia dónde mira lo decide quien lo llama con H.root.rotation.y (el frente es −z) */
+function animHero(H,st,dt){
+  dt=Math.min(dt,.05);H.t+=dt;const t=H.t,sp=st.sp||0,on=!!st.on,vy=st.vy||0,sq=clampN((st.sq||0)/.3,0,1),k=H.k,c=H.c,g=H.tg,piv=H.piv;
+  // cuánto está girando el cuerpo (para inclinarse y que el torso y la cabeza se adelanten o se retrasen)
+  const ry=H.root.rotation.y;let yr=0;if(H.lry!==undefined&&dt>0)yr=wrapA(ry-H.lry)/dt;H.lry=ry;H.yr=(H.yr||0)+(yr-(H.yr||0))*Math.min(1,dt*14);const turn=clampN(H.yr,-14,14);
+  const run=on&&sp>.1,a=run?Math.min(1,.2+sp*1.0):0;
+  if(run){H.idleT=0;H.ph+=dt*(8.5+sp*9.5)}else if(on){H.idleT+=dt;H.ph*=Math.max(0,1-dt*10)}
+  const ph=H.ph,s1=Math.sin(ph),c1=Math.cos(ph);
+  // pose objetivo (ángulos en radianes). x positivo = hacia adelante (−z) en muslos y brazos; las rodillas se doblan con negativo
+  g.thL=g.thR=g.knL=g.knR=g.shL=g.shR=g.elL=g.elR=g.zL=g.zR=g.lean=g.hdx=g.hdy=g.tor=g.roll=g.bob=g.breath=0;
+  if(!on){ // en el aire: subiendo, brazos arriba y una pierna recogida; cayendo, brazos abiertos y piernas separadas
+    const up=clampN(vy/8,-1,1),u=Math.max(0,up),d=Math.max(0,-up);
+    g.thL=.95*u+.45*d;g.knL=-1.15*u-.5*d;g.thR=-.45*u-.25*d;g.knR=-.35*u-.2*d;
+    g.shL=g.shR=-0+2.3*u+.15*d;g.zL=-(.35*u+1.05*d);g.zR=.35*u+1.05*d;g.elL=g.elR=.25*u+.15*d;
+    g.lean=-.1*u+.05*d;g.hdx=-.12*u+.1*d;g.hdy=0;
+  }else if(run){
+    g.thL=s1*.85*a;g.thR=-g.thL;g.knL=-(.1+1.0*Math.max(0,c1))*a;g.knR=-(.1+1.0*Math.max(0,-c1))*a;
+    g.shL=-s1*.95*a;g.shR=-g.shL;g.elL=a*(.6-.35*s1);g.elR=a*(.6+.35*s1);
+    g.zL=-.05;g.zR=.05;g.lean=-.14*a;g.tor=s1*.2*a;g.hdy=-s1*.1*a;g.hdx=.12*a;
+    g.roll=clampN(turn*.014,-.2,.2)*a;
+  }else{ // quieto: respira, se mueve despacio y de vez en cuando mira alrededor
+    const b=Math.sin(t*2.2);g.breath=b;g.shL=Math.sin(t*1.7)*.04;g.shR=-g.shL;g.elL=g.elR=.14+b*.03;g.zL=-.03;g.zR=.03;
+    g.thL=g.thR=0;g.knL=g.knR=-.03;
+    const w=Math.max(0,Math.sin((t*.45+k*1.3)%(Math.PI*2)));if(w>.9){const u=(w-.9)/.1;g.hdy=Math.sin(t*2.4)*.45*u;g.hdx=.1*u}
+    g.lean=0;g.hdx+=b*.012;
+  }
+  // aterrizaje: rodillas y cadera se doblan
+  if(sq>0){g.knL-=.95*sq;g.knR-=.95*sq;g.thL+=.55*sq;g.thR+=.55*sq;g.shL+=.35*sq;g.shR+=.35*sq;g.lean-=.07*sq;g.hdx-=.04*sq}
+  // giro: el torso se queda un poco atrás y la cabeza mira hacia donde va
+  g.tor+=clampN(-turn*.028,-.4,.4);g.hdy+=clampN(turn*.04,-.5,.5);if(k===2){g.hdx*=.3;g.hdy*=.3}
+  const kk=1-Math.exp(-dt*(run?48:on?24:16));
+  for(const n in g){const v=c[n]===undefined?g[n]:c[n];c[n]=v+(g[n]-v)*kk}
+  // aplicar
+  const L=H.lL,R=H.lR,AL=H.aL,AR=H.aR;
+  L.g.rotation.x=c.thL;L.k.rotation.x=c.knL;L.e.rotation.x=-(c.thL+c.knL)*.55+(c.knL<-.6&&!on?.0:0);
+  R.g.rotation.x=c.thR;R.k.rotation.x=c.knR;R.e.rotation.x=-(c.thR+c.knR)*.55;
+  AL.g.rotation.x=c.shL;AL.g.rotation.z=-.12+c.zL;AL.k.rotation.x=c.elL;
+  AR.g.rotation.x=c.shR;AR.g.rotation.z=.12+c.zR;AR.k.rotation.x=c.elR;
+  H.tor.rotation.set(0,c.tor,0);H.tor.scale.set(1+c.breath*.008,1+c.breath*.016,1+c.breath*.008);
+  H.hd.rotation.set(c.hdx,c.hdy,-c.roll*.5);
+  // el cuerpo baja lo que haga falta para que la pierna más estirada siga tocando el piso
+  const Lg=H.L;
+  const hL=Math.cos(c.thL)*(Lg/2)+Math.cos(c.thL+c.knL)*(Lg/2),hR=Math.cos(c.thR)*(Lg/2)+Math.cos(c.thR+c.knR)*(Lg/2),drop=Math.max(hL,hR)-Lg;
+  const pl=H.pl=(H.pl===undefined?(on?1:0):H.pl)+((on?1:0)-(H.pl===undefined?(on?1:0):H.pl))*Math.min(1,dt*(on?30:10));
+  let fl=0;if(H.float){fl=.1+Math.sin(t*2.4)*.035+(run?.03:0)}
+  H.bd.position.y=drop*pl*(H.float?.4:1)+fl;
+  // inclinación general, aplastado y estirado
+  piv.rotation.set(c.lean,0,c.roll);
+  const str=on?0:Math.min(.1,Math.abs(vy)/90);
+  piv.scale.set(1+sq*.28-str*.4,1-sq*.3+str,1+sq*.28-str*.4);
+  // detalles de cada personaje
+  const ex=H.ex,sw=Math.sin(ph),wave=(i)=>Math.sin(t*9-i*.9);
+  if(k===1){const f=run?a:0;ex.scs.forEach((q,i)=>{q.rotation.x=(i?-.05:0)+Math.sin(t*8-i*1.1)*(.1+f*.3);q.rotation.y=Math.sin(t*6-i)*.16*(.4+f)});ex.sc.rotation.x=-.75-f*.5-(on?0:.25)+Math.sin(t*2)*.04}
+  else if(k===2){const q=ex.sk.children;for(let i=3;i<q.length;i++){const m=q[i];m.scale.y=.13*(1+Math.sin(t*3+m.userData.ph*1.2)*.12);m.position.y=.33+(m.userData.ph%2)*.025+Math.sin(t*3+m.userData.ph*1.2)*.012}
+    ex.sk.rotation.x=-.05*Math.min(1,sp*1.5)+(on?0:.08);
+    H.aL.g.rotation.z=-.12+(Math.sin(t*3.1)*.12)-(run?.25:0)+c.zL*.6;H.aR.g.rotation.z=.12-(Math.sin(t*3.1+1)*.12)+(run?.25:0)+c.zR*.6}
+  else if(k===4){ex.ant.rotation.x=Math.sin(t*3.3)*.05+(run?Math.sin(ph*2)*.12*a:0)+.15*(c.lean*-1);ex.ant.rotation.z=Math.sin(t*2.6)*.05}
+  else if(k===5){const fl2=on?(run?Math.sin(t*14)*.1:Math.sin(t*2)*.04):Math.sin(t*22)*.5;
+    for(const s of[-1,1]){const w=ex['w'+s];w.rotation.set(0,-s*.75,s*fl2+(on?0:-s*.15));const e=ex['ear'+s];e.rotation.z=-s*(.28+Math.sin(t*3+s)*.03+(run?.1:0)+(on?0:.18*Math.min(1,Math.abs(vy)/6)))}
+    ex.cape.rotation.x=(run?.25*a:0)+(on?0:.18)+Math.sin(t*5)*.015*(run?3:1)}
+  else if(k===6){ex.st.rotation.z=Math.sin(t*2.7)*.06+c.lean*.8;ex.leaf.rotation.z=Math.sin(t*5)*.18+(run?Math.sin(t*14)*.1:0)}
+  H.cs.scale.set(.8,.8,1);H.cs.material.opacity=on?.5:0}
 
 /* ---------- Enemigos y trampas (arcilla negra con detalles verdes, igual que los personajes) ---------- */
 function mkEnemy(e,pal){
@@ -6367,7 +6513,7 @@ function mnStep(S,dt){
       if(o.y>0||o.vy!==0){o.vy-=24*dt;o.y+=o.vy*dt;on=false;if(o.y<=0&&o.vy<0){o.y=0;o.vy=0;o.sq=.2;sfx('land')}}
       else if(!intro||S.it>5){o.hop-=dt;if(o.hop<=0){o.hop=(r===0?2.4:3.5)+Math.random()*4;o.vy=r===0?7:6.2;o.y=.001;on=false;if(open)sfx('pop')}}}
     o.sq=Math.max(0,o.sq-dt*1.4);o.yaw=yaw;
-    H.root.position.set(o.x,o.y,o.z);H.root.scale.setScalar(1.15*o.s);
+    H.root.position.set(o.x,o.y,o.z);H.root.scale.setScalar(1.15*o.s);o.ry=o.ry===undefined?yaw:o.ry;o.ry+=wrapA(yaw-o.ry)*Math.min(1,dt*12);H.root.rotation.y=o.ry;
     animHero(H,{sp,on:on&&o.y<=.001,vy:o.vy,sq:o.sq,yaw},dt);
         o.sh.visible=!GFX.sh;o.sh.position.set(o.x,.03,o.z);const q=Math.max(.2,.52-o.y*.05)*o.s;o.sh.scale.set(q,1,q);
   });
@@ -6687,7 +6833,7 @@ function render3D(dt){
   h.ry+=wrapA(h.yaw-h.ry)*Math.min(1,dt*22);
   H.root.position.set(x,y,z);H.root.rotation.set(h.rx,h.ry,h.rz);
   const pop=spawnT>0?easeOutBack((18-spawnT)/18):1;
-  H.root.visible=h.vis>0&&pop>.02;H.root.scale.setScalar(.95*h.s*Math.max(.01,pop));
+  H.root.visible=h.vis>0&&pop>.02;H.root.scale.setScalar(1.15*h.s*Math.max(.01,pop));
   animHero(H,{sp:h.sp,on:h.air<4,vy:h.vy,sq:h.sq,yaw:h.yaw},dt);
   if(H.root.visible&&h.air<4&&h.sp>.55&&!KOS&&state==='play'&&!paused){h.dust=(h.dust||0)-dt;if(h.dust<=0){h.dust=.11;fxEmit(T.fx,x,y+.04,z,1,{c:[[.95,.95,.9]],v:.9,up:.1,lift:.25,s:.09,l:16,g:1.5,sp:.25})}}
   const fy=w3Floor(WD,x,y+.2,z);
@@ -7417,13 +7563,13 @@ function mpProj(x,y,z){ // punto del mundo 3D → pantalla (null si queda detrá
   return[(_pv.x*.5+.5)*VW,(-_pv.y*.5+.5)*VH]}
 function ghostMat(m,col,cache){ // copia transparente de un material del personaje, con un toque del color del jugador
   let g=cache.get(m);if(g)return g;
-  g=m.clone();g.transparent=true;g.depthWrite=false;
+  g=m.clone();g.transparent=true;g.depthWrite=true;
   if(m.side===T3.BackSide)g.opacity=.3;
-  else{g.opacity=.55;if(m.isMeshToonMaterial&&m.color)g.color.setRGB(m.color.r*.74+col[0]*.26,m.color.g*.74+col[1]*.26,m.color.b*.74+col[2]*.26)}
+  else{g.opacity=.55;if(m.color)g.color.setRGB(m.color.r*.74+col[0]*.26,m.color.g*.74+col[1]*.26,m.color.b*.74+col[2]*.26)}
   cache.set(m,g);return g}
 function mkGhost3D(p){
   const col=mpHex3(MPCOL[p.slot]),H=buildHero(p.hero);
-  H.spr.material.opacity=.6;H.spr.material.color.setRGB(.62+col[0]*.38,.62+col[1]*.38,.62+col[2]*.38);H.spr.renderOrder=6;
+  {const gc=new Map();H.root.traverse(o=>{if(o.isMesh&&o!==H.cs){o.material=ghostMat(o.material,col,gc);o.renderOrder=6;o.castShadow=false}});H.cs.visible=false}
   const ring=new T3.Mesh(new T3.TorusGeometry(.5,.055,6,28),new T3.MeshBasicMaterial({color:new T3.Color(col[0],col[1],col[2]),transparent:true,opacity:.85,depthWrite:false}));
   ring.geometry.userData.own=true;ring.rotation.x=Math.PI/2;ring.renderOrder=5;
   const g=new T3.Group();g.add(H.root);g.add(ring);GL.dyn.add(g);
@@ -7444,7 +7590,7 @@ function syncGhosts3D(T,dt){ // cada cuadro: mueve suave a cada fantasma hacia d
       else{const k=1-Math.exp(-dt*18);g.x+=(ex-g.x)*k;g.y+=(ey-g.y)*k;g.z+=(ez-g.z)*k;g.ry+=wrapA(g.yaw-g.ry)*Math.min(1,dt*14)}
       const near=Math.hypot(g.x-cam.x,g.y+.5-cam.y,g.z-cam.z)<1.7; // si está encima de la cámara no tapa la vista
       e.g.visible=!near;
-      e.H.root.position.set(g.x,g.y,g.z);e.H.root.rotation.set(0,g.ry,0);e.H.root.scale.setScalar(.95);
+      e.H.root.position.set(g.x,g.y,g.z);e.H.root.rotation.set(0,g.ry,0);e.H.root.scale.setScalar(1.15);
       animHero(e.H,{sp:Math.min(1,Math.hypot(g.vx,g.vz)/G3.RUN),on:g.on,vy:g.vy,sq:0,yaw:g.ry},dt);
       const fy=WD?w3Floor(WD,g.x,g.y+.2,g.z):-1e9;
       e.ring.visible=fy>-1e8&&g.y-fy<14;if(e.ring.visible)e.ring.position.set(g.x,fy+.05,g.z)}}
