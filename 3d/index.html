@@ -6033,12 +6033,13 @@ function animHero(H,st,dt){
     sy=1+Math.sin(H.ph*Math.PI*2)*.02*sp;
   }
   // al girar, el dibujo da la vuelta como una moneda (se hace delgado y cambia de lado a la mitad)
-  if(H.turnT>0)sx*=.1+.9*Math.abs(1-2*tu);
+  if(H.turnT>0){const w=Math.abs(1-2*tu);sx*=.84+.16*w;sy*=1+.05*(1-w);lean+=H.face*.06*Math.sin(tu*Math.PI)}
   // gira un poco hacia donde camina (se ve de tres cuartos y no plano), con suavidad
-  {let tw=0;if(sp>.12&&!away&&Math.abs(fr)>.15){tw=Math.atan2(H.face*ff,H.face*fr);tw=Math.max(-.62,Math.min(.62,tw))*Math.min(1,sp*2)}
+  {let tw=0;if(sp>.12&&!away&&Math.abs(fr)>.15){tw=Math.atan2(H.face*ff,H.face*fr);tw=Math.max(-.5,Math.min(.5,tw))*Math.min(1,sp*2)}
    else if(sp>.12&&away)tw=fr*.35;
    if(!st.on)tw*=.6;H.tw=(H.tw||0)+(tw-(H.tw||0))*Math.min(1,dt*9)}
   piv.rotation.y=Math.atan2(dx,dz)-H.root.rotation.y+H.tw;
+  {const vk=back?2:(col===4&&row===0)||(row===1&&col===4)?1:0;if(H.vk!==undefined&&vk!==H.vk)H.vkT=.14;H.vk=vk;H.vkT=Math.max(0,(H.vkT||0)-dt);if(H.vkT>0){const w=1-Math.sin((1-H.vkT/.14)*Math.PI);sx*=.9+.1*w;sy*=1+.04*(1-w)}}
   setFrame(H,col,row,flip&&!back,back);
   piv.position.y=by;piv.scale.set(sx,sy,1);piv.rotation.z=lean+tz;
   H.cs.scale.set(.85*(1-by*1.4),.85*(1-by*1.4),1);H.cs.material.opacity=st.on?.5:0;H.px.position.y=.6*sy;H.px.scale.set(.34*sx,.58*sy,.27)}
