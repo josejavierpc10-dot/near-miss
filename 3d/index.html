@@ -5981,18 +5981,20 @@ function hgeo(k,a,b,c){const key=GFX.seg+k+(a===undefined?'':a)+','+(b===undefin
   g=k==='s'?new T3.SphereGeometry(1,S[0],S[1]):k==='cap'?new T3.CapsuleGeometry(a,b,GFX.seg+2,S[0]):k==='t'?new T3.TorusGeometry(a,b,GFX.seg*2+5,S[0]*2,c||Math.PI*2):
     k==='cy'?new T3.CylinderGeometry(a===undefined?1:a,b===undefined?1:b,1,S[0]):k==='hl'?new T3.SphereGeometry(1,S[0],S[1],0,Math.PI*2,Math.PI/2,Math.PI/2):k==='ghost'?ghostGeo(S[0]*2):k==='cone'?new T3.ConeGeometry(1,1,GFX.seg*2+5):k==='box'?new T3.BoxGeometry(1,1,1):new T3.SphereGeometry(1,8,6);
   return HG[key]=g}
-function mk(par,g,col,x,y,z,sx,sy,sz,o){o=o||{};const m=new T3.Mesh(g,o.mat||toonMat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+const HM=new Map();
+function hmat(c){const k=c.map(v=>Math.round(v*255)).join();let m=HM.get(k);if(!m){const lum=c[0]*.3+c[1]*.59+c[2]*.11;m=new T3.MeshStandardMaterial({color:new T3.Color(c[0],c[1],c[2]),emissive:new T3.Color(c[0],c[1],c[2]),emissiveIntensity:lum<.15?.14:.22,roughness:lum<.2?.45:.62,metalness:0});HM.set(k,m)}return m}
+function mk(par,g,col,x,y,z,sx,sy,sz,o){o=o||{};const m=new T3.Mesh(g,o.mat||hmat(col));m.position.set(x,y,z);m.scale.set(sx,sy,sz);
   if(o.rx||o.ry||o.rz)m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.userData.noRecv=1;par.add(m);return m}
 const hsp=(par,col,rx,ry,rz,x,y,z,o)=>mk(par,hgeo('s'),col,x,y,z,rx,ry,rz,o);                       // bolita o huevo
 const hring=(par,col,R,tube,x,y,z,sx,sz)=>mk(par,hgeo('t',R,tube),col,x,y,z,sx||1,sz||1,1,{rx:Math.PI/2}); // aro horizontal
 const harc=(par,col,R,tube,x,y,z,rz)=>mk(par,hgeo('t',R,tube,Math.PI),col,x,y,z,1,1,1,{rz:rz||0});           // arco de frente (∩; rz=π lo vuelve ∪)
 const hcy=(par,col,r,h,x,y,z,o,r2)=>mk(par,r2===undefined?hgeo('cy'):hgeo('cy',r,r2),col,x,y,z,r2===undefined?r:1,h,r2===undefined?r:1,o);
-const hbox=(par,col,w,h,d,x,y,z,b,o)=>{const m=rbMesh(w,h,d,col,b===undefined?Math.min(w,h,d)*.35:b);m.material=(o&&o.mat)||toonMat(col);m.position.set(x,y,z);if(o&&(o.rx||o.ry||o.rz))m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.userData.noRecv=1;par.add(m);return m};
+const hbox=(par,col,w,h,d,x,y,z,b,o)=>{const m=rbMesh(w,h,d,col,b===undefined?Math.min(w,h,d)*.35:b);m.material=(o&&o.mat)||hmat(col);m.position.set(x,y,z);if(o&&(o.rx||o.ry||o.rz))m.rotation.set(o.rx||0,o.ry||0,o.rz||0);m.userData.noRecv=1;par.add(m);return m};
 const _UP=new T3.Vector3(0,1,0),_DV=new T3.Vector3();
 function spk(par,col,bx,by,bz,dx,dy,dz,r){const L=Math.hypot(dx,dy,dz);const m=mk(par,hgeo('cone'),col,bx+dx/2,by+dy/2,bz+dz/2,r,L,r);_DV.set(dx,dy,dz).normalize();m.quaternion.setFromUnitVectors(_UP,_DV);return m}
 /* cáscara abierta por delante (capucha, capa): por fuera un color y por dentro otro */
 function shell(par,geo,cOut,cIn,x,y,z,s){
-  const mo=new T3.MeshStandardMaterial({color:new T3.Color(cOut[0],cOut[1],cOut[2]),roughness:.8,metalness:0,side:T3.DoubleSide}),mi=new T3.MeshStandardMaterial({color:new T3.Color(cIn[0],cIn[1],cIn[2]),roughness:.8,metalness:0,side:T3.BackSide});
+  const mo=new T3.MeshStandardMaterial({color:new T3.Color(cOut[0],cOut[1],cOut[2]),roughness:.7,metalness:0,side:T3.DoubleSide,emissive:new T3.Color(cOut[0],cOut[1],cOut[2]),emissiveIntensity:.2}),mi=new T3.MeshStandardMaterial({color:new T3.Color(cIn[0],cIn[1],cIn[2]),roughness:.7,metalness:0,side:T3.BackSide,emissive:new T3.Color(cIn[0],cIn[1],cIn[2]),emissiveIntensity:.35});
   const g=grp(par,x,y,z);const a=new T3.Mesh(geo,mo),b=new T3.Mesh(geo,mi);a.scale.setScalar(s);b.scale.setScalar(s*.985);a.userData.noRecv=b.userData.noRecv=1;g.add(a);g.add(b);return g}
 /* brazo o pierna con codo o rodilla: g (hombro/cadera), k (codo/rodilla), e (mano/pie) */
 function limb(par,x,y,z,o){
@@ -6018,13 +6020,14 @@ function buildHero(k){
   const hands=(a,c,r)=>hsp(a.e,c,r,r,r,0,-.02,0);
   if(k===1){ // Yuki, el ninja
     hsp(hd,WHT,.27,.255,.26,0,0,0);
-    hsp(hd,BLK,.225,.1,.19,0,-.125,-.05);                                   // máscara negra
-    for(const s of[-1,1])eyeOval(hd,s*.088,.055,-.232,.04,.062,.03);
+    harc(hd,BLK,.05,.013,0,-.085,-.255,Math.PI);hring(hd,BLK,.232,.036,0,.17,-.01,1,1);hbox(hd,A,.09,.06,.03,0,.17,-.248,.012);hsp(hd,A,.04,.022,.012,-.15,-.045,-.215,{ry:-.5});hsp(hd,A,.04,.022,.012,.15,-.045,-.215,{ry:.5})                                   // máscara negra
+    for(const s of[-1,1])eyeOval(hd,s*.09,.065,-.228,.05,.075,.032);
     const HW=[.97,.97,.94];
-    for(let i=0;i<9;i++){const a=i/9*Math.PI*2,sa=Math.sin(a),ca=Math.cos(a),back=Math.max(0,ca);
-      spk(hd,HW,sa*.19,.14,ca*.19,sa*.16,.14+back*.1,ca*.15+back*.17,.095)}
-    for(let i=-1;i<=1;i++)spk(hd,HW,i*.1,.2,-.15,i*.08,-.0,-.14,.08);
-    spk(hd,HW,0,.22,.0,0,.25,.06,.11);spk(hd,HW,-.08,.2,.07,-.07,.18,.14,.09);spk(hd,HW,.08,.2,.07,.07,.18,.14,.09);
+    hsp(hd,HW,.285,.2,.28,0,.075,.015);
+    for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2,sa=Math.sin(a),ca=Math.cos(a),back=Math.max(0,ca);
+      spk(hd,HW,sa*.2,.13,ca*.2,sa*.08,.07+back*.07,ca*.06+back*.17,.1)}
+    for(let i=-2;i<=2;i++)spk(hd,HW,i*.08,.2,-.17,i*.04,-.03,-.09,.075);
+    spk(hd,HW,0,.25,.0,0,.12,.04,.12);spk(hd,HW,-.1,.22,.05,-.07,.09,.08,.1);spk(hd,HW,.1,.22,.05,.07,.09,.08,.1);spk(hd,HW,0,.22,.1,0,.07,.16,.1);
     hsp(tor,WHT,.185,.2,.16,0,0,0);hsp(tor,BLK,.19,.12,.16,0,-.17,0);          // camisa blanca, cadera negra
     hbox(tor,BLK,.05,.4,.02,0,.02,-.16,.01,{rz:.62});                          // tira cruzada
     hbox(tor,A,.07,.07,.025,.06,.0,-.17,.02);hbox(tor,BLK,.035,.035,.03,.06,.0,-.178,.01);
@@ -6071,10 +6074,10 @@ function buildHero(k){
       const ear=grp(hd,s*.16,.2,.02);ear.rotation.z=-s*.28;H.ex['ear'+s]=ear;
       mk(ear,hgeo('cone'),BLK,0,.18,0,.14,.38,.045);mk(ear,hgeo('cone'),A,0,.15,-.035,.095,.27,.02)}
     hmouth(hd,BLK,.05,.05,.025,0,-.045,-.2);hmouth(hd,A,.03,.028,.015,0,-.075,-.205);
-    hsp(tor,WHT,.17,.18,.15,0,.0,0);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;hsp(tor,WHT,.09,.09,.08,Math.cos(a)*.1,-.04+Math.sin(a)*.1,-.09)}
+    hsp(tor,WHT,.19,.2,.16,0,-.01,0);for(let i=0;i<5;i++){const a=(i-2)*.5;hsp(tor,WHT,.085,.075,.07,Math.sin(a)*.17,-.15+Math.cos(a)*.03,-.09)}
     const cape=H.ex.cape=grp(bd,0,.75,.0);
     shell(cape,new T3.CylinderGeometry(.16,.3,.52,GFX.seg>=1?24:14,1,true,Math.PI+1.05,Math.PI*2-2.1),BLK,A,0,-.25,0,1);
-    hring(bd,A,.085,.018,0,.72,-.145,1,1).rotation.set(0,0,0);
+    hring(bd,A,.065,.02,0,.69,-.2,1,1).rotation.set(0,0,0);
     const wsh=new T3.Shape();[[0,.02],[.14,.22],[.3,.3],[.5,.24],[.44,.1],[.47,-.05],[.35,-.02],[.32,-.19],[.21,-.08],[.13,-.22],[.05,-.07]].forEach((p,i)=>i?wsh.lineTo(p[0],p[1]):wsh.moveTo(p[0],p[1]));
     const wg=new T3.ShapeGeometry(wsh);
     for(const s of[-1,1]){const w=grp(bd,s*.1,.76,.14),f=grp(w,0,0,0);f.scale.x=s;
